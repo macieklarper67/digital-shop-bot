@@ -2,7 +2,7 @@
 chcp 65001 >nul
 cd /d "%~dp0"
 if not exist .env (
-    echo Файл .env не найден. Скопируйте .env.example в .env и заполните токены!
+    echo The .env file was not found. Copy .env.example to .env and fill in the tokens!
     copy .env.example .env
     pause
     exit /b 1
