@@ -1,219 +1,232 @@
 # 💎 Digital Shop Bot
 
-Telegram-бот для продажи цифровых товаров с автоматической выдачей.
+A Telegram shop bot for selling digital products with automatic delivery.
 
-## ✨ Основные возможности
+## Features
 
-### 🛍 Для покупателей
-- **Многоуровневый каталог** товаров с фото категорий и товаров
-- **Автовыдача** товаров сразу после покупки
-- **Мультивалютность** — отображение в ₽ или $
-- **История покупок** с доступом к ранее приобретенным товарам
-- **Пополнение баланса** через CryptoBot и XRocket (USDT)
+### 🛍 Customer features
+- Multi-level product catalogue with category and product photos.
+- Automatic delivery immediately after a successful purchase.
+- RUB and USD display currencies.
+- Purchase history with access to previously purchased items.
+- Balance top-ups through CryptoBot and XRocket (USDT).
 
-### ⚙️ Для администраторов
-- **Управление каталогом** — категории, подкатегории, товары
-- **Склад** — добавление позиций для автовыдачи
-- **Рассылка** — текст или фото всем активным пользователям
-- **Статистика** — пользователи, продажи, выручка
-- **Управление пользователями** — баланс, бан/разбан
-- **Автоматическое зачисление** пополнений
+### ⚙️ Admin features
+- Catalogue management: categories, subcategories, and products.
+- Stock management: add digital items for automatic delivery.
+- Broadcast text messages or photos to active users.
+- Shop statistics: users, sales, and revenue.
+- User management: balance adjustments, ban, and unban.
+- Automatic deposit verification and balance crediting.
 
-## 🚀 Быстрый старт
+## Requirements
 
-### Требования
-- Python 3.11+
-- Telegram Bot Token (от [@BotFather](https://t.me/BotFather))
-- CryptoBot или XRocket токен (опционально)
+- Python 3.11 or newer.
+- A Telegram bot token from [@BotFather](https://t.me/BotFather).
+- A Telegram numeric user ID for each administrator.
+- Optional: CryptoBot and/or XRocket API credentials for balance top-ups.
 
-### Установка
+## Quick start
 
-1. Клонируйте репозиторий:
+### 1. Get the source code
+
+Clone the repository:
+
 ```bash
-git clone <repository-url>
-cd TG\ BOT
+git clone https://github.com/macieklarper67/digital-shop-bot.git
+cd digital-shop-bot
 ```
 
-2. Установите зависимости:
+### 2. Install dependencies
+
+```bash
+python -m venv .venv
+```
+
+Activate the environment:
+
+Windows:
+```powershell
+.venv\Scripts\activate
+```
+
+macOS / Linux:
+```bash
+source .venv/bin/activate
+```
+
+Install packages:
+
 ```bash
 pip install -r requirements.txt
 ```
 
-3. Настройте `.env`:
+### 3. Configure environment variables
+
+Copy the example file:
+
+Windows:
+```powershell
+copy .env.example .env
+```
+
+macOS / Linux:
 ```bash
 cp .env.example .env
 ```
 
-4. Отредактируйте `.env`:
+Edit `.env` and set at least:
+
 ```env
-BOT_TOKEN=your_bot_token_here
-ADMIN_IDS=your_telegram_id
-CRYPTOBOT_TOKEN=your_cryptobot_token  # опционально
-XROCKET_TOKEN=your_xrocket_token      # опционально
+BOT_TOKEN=your_telegram_bot_token
+ADMIN_IDS=your_numeric_telegram_user_id
+DB_PATH=shop.db
 ```
 
-5. Запустите бота:
+Optional payment credentials:
+
+```env
+CRYPTOBOT_TOKEN=your_cryptobot_token
+XROCKET_TOKEN=your_xrocket_token
+```
+
+Never commit `.env` or publish bot/payment tokens.
+
+### 4. Start the bot
+
 ```bash
 python bot.py
 ```
 
-## 📋 Конфигурация
+On Windows, you can also run `start.bat`.
 
-### Основные параметры (.env)
+## Configuration
 
-| Параметр | Описание | По умолчанию |
-|----------|----------|--------------|
-| `BOT_TOKEN` | Токен бота от BotFather | **обязательно** |
-| `ADMIN_IDS` | ID админов через запятую | **обязательно** |
-| `DB_PATH` | Путь к базе SQLite | `shop.db` |
-| `SHOP_NAME` | Название магазина | `💎 Digital Shop` |
-| `MIN_DEPOSIT` | Минимальная сумма пополнения (₽) | `100` |
-| `SUPPORT_URL` | Ссылка на поддержку | — |
+All settings are read from `.env` or the hosting provider's environment variables.
 
-### Курсы валют
+| Variable | Description | Default |
+|---|---|---|
+| `BOT_TOKEN` | Telegram bot token from BotFather | Required |
+| `ADMIN_IDS` | Comma-separated numeric Telegram user IDs | Required |
+| `DB_PATH` | SQLite database file path | `shop.db` |
+| `SHOP_NAME` | Shop display name | `💎 Digital Shop` |
+| `MIN_DEPOSIT` | Minimum top-up amount in RUB | `100` |
+| `SUPPORT_URL` | Support channel/chat URL | Empty |
+| `CRYPTOBOT_TOKEN` | Crypto Pay API token | Empty |
+| `XROCKET_TOKEN` | XRocket API key | Empty |
+| `RATE_MODE` | Exchange-rate mode: `auto`, `binance`, or `manual` | `auto` |
+| `USD_RATE` | Fallback RUB value for 1 USDT | `92.0` |
 
-Бот автоматически получает курс USDT/RUB из:
-1. CryptoBot API (если настроен)
-2. Binance (USDTRUB)
-3. open.er-api.com (резерв)
+### Exchange rates
 
-```env
-RATE_MODE=auto          # auto | binance | manual
-USD_RATE=92.0          # резервный курс
-```
+In `auto` mode, the bot tries these sources in order:
 
-## 🏗 Архитектура
+1. CryptoBot exchange-rate API, when configured.
+2. Binance USDTRUB ticker.
+3. open.er-api.com as a fallback.
+4. The configured `USD_RATE` value if no live source is available.
 
-```
-├── bot.py              # Точка входа + фоновая проверка инвойсов
-├── config.py           # Конфигурация из .env
-├── db.py               # Слой БД (SQLite + aiosqlite)
-├── rates.py            # Курсы валют + форматирование
-├── payments.py         # CryptoBot + XRocket API
-├── keyboards.py        # Клавиатуры бота
-├── texts.py            # Тексты сообщений
-├── httpclient.py       # Общий aiohttp-сеанс
-└── handlers/
-    ├── user.py         # Пользовательские хендлеры
-    └── admin.py        # Админ-панель
-```
+Rates are cached for 30 minutes. Use `RATE_MODE=manual` to always use `USD_RATE`, or `RATE_MODE=binance` to use Binance only.
 
-### База данных
+All shop balances and product prices are stored in RUB. Payment invoices are issued in USDT after conversion.
 
-SQLite с оптимизацией производительности:
-- **WAL** режим журнала
-- Кэш 64MB
-- Временные таблицы в памяти
-
-Таблицы:
-- `users` — покупатели
-- `categories` — дерево категорий
-- `products` — товары
-- `product_items` — позиции для автовыдачи
-- `purchases` — история покупок
-- `deposits` — платежи
-
-## 💳 Платежи
-
-Счета выставляются в **USDT** по рыночному курсу, на баланс зачисляется **ровно указанная сумма в рублях**.
+## Payments
 
 ### CryptoBot
-
-1. Создайте приложение: [@CryptoBot](https://t.me/CryptoBot) → Crypto Pay → Create App
-2. Скопируйте токен в `.env`:
-```env
-CRYPTOBOT_TOKEN=1234:AAA...
-```
+1. Open [@CryptoBot](https://t.me/CryptoBot).
+2. Go to Crypto Pay and create an app.
+3. Add its API token as `CRYPTOBOT_TOKEN`.
 
 ### XRocket
+1. Open [@xRocketCryptoBot](https://t.me/xRocketCryptoBot).
+2. Obtain an API key.
+3. Add it as `XROCKET_TOKEN`.
 
-1. Получите API-ключ в [@xRocketCryptoBot](https://t.me/xRocketCryptoBot)
-2. Добавьте в `.env`:
-```env
-XROCKET_TOKEN=your_xrocket_token
+At least one provider must be configured for customer top-ups to be available. The bot checks pending invoices approximately every 20 seconds and credits paid deposits automatically. Do not share API tokens.
+
+## Hosting
+
+This is a Python Telegram bot that uses long polling. It must run as a persistent background process; static website hosting such as GitHub Pages or Netlify cannot run it.
+
+For a host with persistent storage, set:
+
+- Start command: `python bot.py`
+- `BOT_TOKEN`: Telegram bot token
+- `ADMIN_IDS`: administrator Telegram ID(s)
+- `DB_PATH`: point this to a persistent disk, for example `/data/shop.db`
+
+**Important:** SQLite data must live on persistent storage. If you move the bot to another host, migrate the existing database before switching over. Run only one polling instance with a given bot token; two active instances can conflict.
+
+## Project structure
+
+```text
+├── bot.py              # Application entry point and invoice polling task
+├── config.py           # Environment-based configuration
+├── db.py               # SQLite data-access layer
+├── rates.py            # Exchange rates and currency formatting
+├── payments.py         # CryptoBot and XRocket API integrations
+├── keyboards.py        # Telegram keyboards and catalogue builder
+├── texts.py            # Customer-facing message templates
+├── httpclient.py       # Shared aiohttp session
+├── requirements.txt    # Python dependencies
+├── test_smoke.py       # Database and purchase-flow smoke tests
+└── handlers/
+    ├── user.py         # Customer commands and callbacks
+    └── admin.py        # Admin panel and management workflows
 ```
 
-## 🧪 Тестирование
+## Database
 
-Запустите smoke-тест без токена:
+The bot uses SQLite through aiosqlite. The database includes:
+
+- `users` — customer profiles, balances, and purchase statistics.
+- `categories` — hierarchical catalogue categories.
+- `products` — products and their category assignments.
+- `product_items` — stock items delivered after purchase.
+- `purchases` — purchase and delivery history.
+- `deposits` — CryptoBot and XRocket invoices.
+- `settings` and `broadcast_state` — shop settings and broadcast progress.
+
+SQLite uses WAL mode and indexes for frequently queried fields.
+
+## Admin commands
+
+- `/admin` — open the admin panel.
+- `/cancel` — cancel the current admin operation.
+
+The admin panel includes statistics, broadcasts, category and product management, stock management, user lookup, balance adjustments, bans, and deposit history.
+
+## Tests
+
+Run the smoke test without a Telegram token:
+
 ```bash
 python test_smoke.py
 ```
 
-Проверяет:
-- Инициализацию БД
-- Создание пользователей, категорий, товаров
-- Процесс покупки
-- Зачисление депозитов
-- Миграции
+The test covers database initialization, users, currencies, categories, products, stock, purchases, deposits, migrations, broadcasts, and statistics.
 
-## 📊 Администрирование
+## Operational notes
 
-### Команды
-- `/admin` — админ-панель
-- `/cancel` — отмена текущей операции
+- Invoice status is checked approximately every 20 seconds.
+- Catalogue pagination displays up to 6 entries per page.
+- Broadcast delivery is throttled to avoid sending too quickly.
+- Purchase and deposit operations use database transactions to prevent duplicate delivery or crediting.
+- Banned users are blocked from using the shop.
 
-### Функции
-- **Статистика** — пользователи, продажи, выручка
-- **Рассылка** — отправка сообщений всем пользователям (~25 мс/сек)
-- **Категории** — создание, редактирование, фото, видимость
-- **Товары** — управление ценами, описаниями, фото, складом
-- **Пользователи** — поиск по ID/username, изменение баланса, бан
-- **Пополнения** — история и статистика
+## Roadmap
 
-## 🔧 Производительность
+- [ ] Webhook mode as an alternative to polling.
+- [ ] Statistics export.
+- [ ] Promo codes and discounts.
+- [ ] Referral system.
+- [ ] Web-based admin dashboard.
+- [ ] Additional payment providers.
 
-### Оптимизации
-- ✅ WAL режим SQLite (параллельное чтение)
-- ✅ Кэш 64MB для БД
-- ✅ Пакетная проверка CryptoBot инвойсов
-- ✅ Общий aiohttp-сеанс
-- ✅ Рассылка с оптимизированной задержкой (25 мс/сек)
-- ✅ Индексы БД на критичных полях
+## License
 
-### Лимиты
-- Проверка pending-инвойсов: каждые 20 секунд
-- Скорость рассылки: ~25 сообщений/секунду
-- Пагинация каталога: 6 товаров/категорий на страницу
-
-## 🛡 Безопасность
-
-- Atomic транзакции для покупок и зачислений
-- Защита от двойного зачисления депозитов
-- Валидация всех входных данных
-- Блокировка забаненных пользователей
-
-## 📝 Changelog
-
-### v1.1.0 (текущая версия)
-- ✅ Исправлен дублирующий импорт в payments.py
-- ✅ Исправлен порядок определения функций в bot.py
-- ✅ Добавлен python-dotenv в requirements.txt
-- ✅ Добавлены премиум эмодзи по всему интерфейсу
-- ✅ Оптимизирована производительность БД (WAL, кэш 64MB)
-- ✅ Улучшена скорость рассылки (20→25 мс/сек)
-- ✅ Обновлен дизайн сообщений
-
-## 📄 Лицензия
-
-MIT
-
-## 🤝 Поддержка
-
-Если у вас возникли вопросы или проблемы:
-1. Проверьте [Issues](../../issues)
-2. Создайте новый Issue с описанием проблемы
-3. Приложите логи из консоли
-
-## 🎯 Roadmap
-
-- [ ] Webhook режим (альтернатива polling)
-- [ ] Экспорт статистики
-- [ ] Промокоды и скидки
-- [ ] Реферальная система
-- [ ] Веб-интерфейс админки
-- [ ] Дополнительные платёжные провайдеры
+MIT.
 
 ---
 
-Сделано с 💎 для цифровой коммерции
+Made with 💎 for digital commerce.
