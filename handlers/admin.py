@@ -1,4 +1,4 @@
-"""Админ-панель: статистика, рассылка, управление категориями/товарами, балансом, пользователями."""
+"""Admin panel: statistics, broadcasts, category/product management, balances, and users."""
 import asyncio
 import logging
 from contextlib import suppress
@@ -40,12 +40,12 @@ class AdminStates(StatesGroup):
 
 def admin_kb() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="📊 Статистика", callback_data="adm:stats")],
-        [InlineKeyboardButton(text="📣 Рассылка", callback_data="adm:bcast"),
-         InlineKeyboardButton(text="🏷 Категории", callback_data="adm:cats")],
-        [InlineKeyboardButton(text="👥 Пользователь", callback_data="adm:users"),
-         InlineKeyboardButton(text="💳 Пополнения", callback_data="adm:deposits")],
-        [InlineKeyboardButton(text="⬅️ В меню", callback_data="menu:main")],
+        [InlineKeyboardButton(text="📊 Statistics", callback_data="adm:stats")],
+        [InlineKeyboardButton(text="📣 Broadcast", callback_data="adm:bcast"),
+         InlineKeyboardButton(text="🏷 Categories", callback_data="adm:cats")],
+        [InlineKeyboardButton(text="👥 Users", callback_data="adm:users"),
+         InlineKeyboardButton(text="💳 Deposits", callback_data="adm:deposits")],
+        [InlineKeyboardButton(text="⬅️ Main menu", callback_data="menu:main")],
     ])
 
 
@@ -59,16 +59,16 @@ async def _edit_safe(message: Message, text: str, reply_markup=None) -> None:
 @router.message(Command("admin"))
 async def cmd_admin(message: Message) -> None:
     if not config.is_admin(message.from_user.id):
-        await message.answer("⛔️ Недостаточно прав.")
+        await message.answer("⛔️ You do not have permission.")
         return
-    await message.answer("⚙️ <b>Админ-панель</b>\n\nВыберите раздел:", reply_markup=admin_kb())
+    await message.answer("⚙️ <b>Admin panel</b>\n\nChoose a section:", reply_markup=admin_kb())
 
 
 @router.callback_query(F.data == "adm:home")
 async def cb_admin_home(cb: CallbackQuery, state: FSMContext) -> None:
     await cb.answer()
     await state.clear()
-    await _edit_safe(cb.message, "⚙️ <b>Админ-панель</b>\n\nВыберите раздел:", admin_kb())
+    await _edit_safe(cb.message, "⚙️ <b>Admin panel</b>\n\nChoose a section:", admin_kb())
 
 
 # ---------------------------------------------------------------- статистика
@@ -94,16 +94,16 @@ async def cb_stats(cb: CallbackQuery) -> None:
     dep_stats = await db.deposits_stats()
 
     text = (
-        "📊 <b>Статистика магазина</b>\n\n"
-        f"👥 Пользователей: <b>{stats['users']}</b> (🚫 {stats['banned']})\n"
-        f"🏷 Категорий: <b>{stats['cats']}</b>\n"
-        f"📦 Товаров: <b>{stats['prods']}</b>\n\n"
-        f"✅ Позиций в наличии: <b>{stats['stock']}</b>\n"
-        f"📈 Продано позиций: <b>{stats['sold_items']}</b>\n"
-        f"🛍 Покупок: <b>{stats['purchases']}</b>\n"
-        f"💰 Оборот: <code>{stats['revenue']:.2f} ₽</code>\n\n"
-        f"💳 Зачислено пополнений: <code>{dep_stats['paid_sum']:.2f} ₽</code>\n"
-        f"⏳ Счетов ожидает оплаты: <b>{dep_stats['pending_cnt']}</b>"
+        "📊 <b>Shop statistics</b>\n\n"
+        f"👥 Users: <b>{stats['users']}</b> (🚫 {stats['banned']})\n"
+        f"🏷 Categories: <b>{stats['cats']}</b>\n"
+        f"📦 Products: <b>{stats['prods']}</b>\n\n"
+        f"✅ Items in stock: <b>{stats['stock']}</b>\n"
+        f"📈 Items sold: <b>{stats['sold_items']}</b>\n"
+        f"🛍 Purchases: <b>{stats['purchases']}</b>\n"
+        f"💰 Revenue: <code>{stats['revenue']:.2f} ₽</code>\n\n"
+        f"💳 Top-ups credited: <code>{dep_stats['paid_sum']:.2f} ₽</code>\n"
+        f"⏳ Invoices awaiting payment: <b>{dep_stats['pending_cnt']}</b>"
     )
     await _edit_safe(cb.message, text, admin_kb())
 
@@ -115,11 +115,11 @@ async def cmd_cancel(message: Message, state: FSMContext) -> None:
     current = await state.get_state()
     await state.clear()
     if current is None:
-        await message.answer("Нечего отменять.")
+        await message.answer("There is nothing to cancel.")
         return
-    await message.answer("❌ Отменено.")
+    await message.answer("❌ Cancelled.")
     if config.is_admin(message.from_user.id):
-        await message.answer("⚙️ Админ-панель:", reply_markup=admin_kb())
+        await message.answer("⚙️ Admin panel:", reply_markup=admin_kb())
 
 
 # ---------------------------------------------------------------- рассылка
@@ -129,17 +129,17 @@ async def cb_bcast(cb: CallbackQuery, state: FSMContext) -> None:
     await cb.answer()
     await state.set_state(AdminStates.broadcast_text)
     await cb.message.answer(
-        "📣 <b>Рассылка</b>\n\n"
-        "Отправьте текст (поддерживается HTML) или фото с подписью.\n"
-        "Сообщение будет отправлено всем активным пользователям.\n\n"
-        "❌ /cancel — отмена"
+        "📣 <b>Broadcast</b>\n\n"
+        "Send a text message (HTML is supported) or a photo with a caption.\n"
+        "The message will be sent to all active users.\n\n"
+        "❌ /cancel — cancel"
     )
 
 
 @router.message(AdminStates.broadcast_text, F.photo)
 async def st_bcast_photo(message: Message, state: FSMContext) -> None:
     if not message.caption:
-        await message.answer("❌ Отправьте фото с подписью или просто текст.")
+        await message.answer("❌ Send a photo with a caption or plain text.")
         return
     await _bcast_confirm(message, state, message.caption, message.photo[-1].file_id)
 
@@ -147,7 +147,7 @@ async def st_bcast_photo(message: Message, state: FSMContext) -> None:
 @router.message(AdminStates.broadcast_text)
 async def st_bcast_text(message: Message, state: FSMContext) -> None:
     if not message.text:
-        await message.answer("❌ Отправьте текст или фото с подписью.")
+        await message.answer("❌ Send text or a photo with a caption.")
         return
     await _bcast_confirm(message, state, message.text, None)
 
@@ -155,31 +155,31 @@ async def st_bcast_text(message: Message, state: FSMContext) -> None:
 async def _bcast_confirm(message: Message, state: FSMContext, text: str, photo_id: Optional[str]) -> None:
     await state.update_data(bc_text=text, bc_photo=photo_id)
     confirm_kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🚀 Начать рассылку", callback_data="adm:bcast_go")],
-        [InlineKeyboardButton(text="✏️ Изменить", callback_data="adm:bcast")],
-        [InlineKeyboardButton(text="❌ Отмена", callback_data="adm:home")],
+        [InlineKeyboardButton(text="🚀 Start broadcast", callback_data="adm:bcast_go")],
+        [InlineKeyboardButton(text="✏️ Edit", callback_data="adm:bcast")],
+        [InlineKeyboardButton(text="❌ Cancel", callback_data="adm:home")],
     ])
     if photo_id:
         await message.answer_photo(photo_id, caption=text[:1024])
-        await message.answer("👆 Так выглядит сообщение. Запускаем?", reply_markup=confirm_kb)
+        await message.answer("👆 This is how the message will look. Start the broadcast?", reply_markup=confirm_kb)
     else:
         await message.answer(text)
-        await message.answer("👆 Так выглядит сообщение. Запускаем?", reply_markup=confirm_kb)
+        await message.answer("👆 This is how the message will look. Start the broadcast?", reply_markup=confirm_kb)
 
 
 @router.callback_query(F.data == "adm:bcast_go")
 async def cb_bcast_go(cb: CallbackQuery, state: FSMContext) -> None:
-    await cb.answer("Запускаю рассылку...")
+    await cb.answer("Starting broadcast...")
     data = await state.get_data()
     text = data.get("bc_text")
     photo = data.get("bc_photo")
     if not text:
-        await cb.message.answer("❌ Текст не найден. Начните заново: /admin")
+        await cb.message.answer("❌ Message text not found. Start again with /admin")
         return
     await state.clear()
 
     user_ids = await db.all_user_ids(only_active=True)
-    await _edit_safe(cb.message, f"🚀 Рассылка запущена: {len(user_ids)} получателей...")
+    await _edit_safe(cb.message, f"🚀 Broadcast started: {len(user_ids)} recipients...")
 
     sent = 0
     failed = 0
@@ -197,14 +197,14 @@ async def cb_bcast_go(cb: CallbackQuery, state: FSMContext) -> None:
 
     await cb.bot.send_message(
         cb.from_user.id,
-        f"✅ <b>Рассылка завершена</b>\n\n"
-        f"✅ Доставлено: <b>{sent}</b>\n"
-        f"❌ Не доставлено: <b>{failed}</b>",
+        f"✅ <b>Broadcast completed</b>\n\n"
+        f"✅ Delivered: <b>{sent}</b>\n"
+        f"❌ Failed: <b>{failed}</b>",
         reply_markup=admin_kb(),
     )
 
 
-# ---------------------------------------------------------------- категории
+# ---------------------------------------------------------------- category
 
 async def _root_cats_content() -> tuple:
     cats = await db.child_categories(None, visible_only=False)
@@ -218,9 +218,9 @@ async def _root_cats_content() -> tuple:
             callback_data=f"admcat:{cat['id']}",
         )])
     buttons.append([InlineKeyboardButton(text="➕ Новая категория", callback_data="admcatnew:0")])
-    buttons.append([InlineKeyboardButton(text="◀️ В админку", callback_data="adm:home")])
-    return ("🏷 <b>Категории</b>\n\n"
-            "Формат: видимость · название · подкатегорий · товаров.",
+    buttons.append([InlineKeyboardButton(text="◀️ Back to admin panel", callback_data="adm:home")])
+    return ("🏷 <b>Categories</b>\n\n"
+            "Format: visibility · name · subcategories · products.",
             InlineKeyboardMarkup(inline_keyboard=buttons))
 
 
@@ -238,36 +238,36 @@ async def _cat_menu_content(cat_id: int) -> tuple:
     sub_cnt = await db.count_subcategories(cat_id)
     prod_cnt = await db.count_products(cat_id)
     photo_row = [InlineKeyboardButton(
-        text=("📷 Заменить фото" if cat["photo_id"] else "📷 Добавить фото"),
+        text=("📷 Replace photo" if cat["photo_id"] else "📷 Add photo"),
         callback_data=f"admcatphoto:{cat_id}")]
     if cat["photo_id"]:
         photo_row.append(InlineKeyboardButton(
-            text="🗑 Убрать фото", callback_data=f"admcatnophoto:{cat_id}"))
+            text="🗑 Remove photo", callback_data=f"admcatnophoto:{cat_id}"))
     buttons = [
-        [InlineKeyboardButton(text="➕ Подкатегория", callback_data=f"admcatnew:{cat_id}"),
-         InlineKeyboardButton(text="➕ Товар", callback_data=f"admprodnew:{cat_id}")],
-        [InlineKeyboardButton(text="✏️ Переименовать", callback_data=f"admcatrename:{cat_id}"),
+        [InlineKeyboardButton(text="➕ Subcategory", callback_data=f"admcatnew:{cat_id}"),
+         InlineKeyboardButton(text="➕ Product", callback_data=f"admprodnew:{cat_id}")],
+        [InlineKeyboardButton(text="✏️ Rename", callback_data=f"admcatrename:{cat_id}"),
          InlineKeyboardButton(
-             text=("👁 Скрыть" if cat["is_visible"] else "👁 Показать"),
+             text=("👁 Hide" if cat["is_visible"] else "👁 Show"),
              callback_data=f"admcatvis:{cat_id}")],
         photo_row,
     ]
     if sub_cnt:
         buttons.append([InlineKeyboardButton(
-            text=f"📂 Подкатегории ({sub_cnt})", callback_data=f"adcatsub:{cat_id}")])
+            text=f"📂 Subcategories ({sub_cnt})", callback_data=f"adcatsub:{cat_id}")])
     if prod_cnt:
         buttons.append([InlineKeyboardButton(
-            text=f"📦 Товары ({prod_cnt})", callback_data=f"admprodlist:{cat_id}")])
-    buttons.append([InlineKeyboardButton(text="🗑 Удалить", callback_data=f"admcatdel:{cat_id}")])
+            text=f"📦 Products ({prod_cnt})", callback_data=f"admprodlist:{cat_id}")])
+    buttons.append([InlineKeyboardButton(text="🗑 Delete", callback_data=f"admcatdel:{cat_id}")])
     if cat["parent_id"] is None:
-        buttons.append([InlineKeyboardButton(text="⬆️ К списку категорий", callback_data="adm:cats")])
+        buttons.append([InlineKeyboardButton(text="⬆️ Back to category list", callback_data="adm:cats")])
     else:
-        buttons.append([InlineKeyboardButton(text="⬆️ К родителю", callback_data=f"admcat:{cat['parent_id']}")])
+        buttons.append([InlineKeyboardButton(text="⬆️ Back to parent", callback_data=f"admcat:{cat['parent_id']}")])
     text = (
         f"🏷 <b>{cat['title']}</b> <code>#{cat_id}</code>\n\n"
-        f"Подкатегорий: <b>{sub_cnt}</b> · Товаров: <b>{prod_cnt}</b>\n"
-        f"Фото: {'📷 установлено' if cat['photo_id'] else '— нет'}\n"
-        f"Статус: {'✅ видима' if cat['is_visible'] else '🚫 скрыта'}"
+        f"Подкатегорий: <b>{sub_cnt}</b> · Products: <b>{prod_cnt}</b>\n"
+        f"Фото: {'📷 set' if cat['photo_id'] else '— none'}\n"
+        f"Статус: {'✅ visible' if cat['is_visible'] else '🚫 hidden'}"
     )
     return text, InlineKeyboardMarkup(inline_keyboard=buttons)
 
@@ -275,7 +275,7 @@ async def _cat_menu_content(cat_id: int) -> tuple:
 async def _show_cat_menu(cb: CallbackQuery, cat_id: int) -> None:
     text, kb = await _cat_menu_content(cat_id)
     if text is None:
-        await cb.answer("Категория не найдена", show_alert=True)
+        await cb.answer("Category not found", show_alert=True)
         return
     await _edit_safe(cb.message, text, kb)
 
@@ -292,27 +292,27 @@ async def cb_cat_new(cb: CallbackQuery, state: FSMContext) -> None:
     parent_id = int(cb.data.split(":")[1])
     await state.set_state(AdminStates.cat_new_title)
     await state.update_data(cat_parent=parent_id or None)
-    label = "подкатегории" if parent_id else "категории"
-    await cb.message.answer(f"Введите название новой {label}:\n\n❌ /cancel — отмена")
+    label = "subcategory" if parent_id else "category"
+    await cb.message.answer(f"Enter the new {label}:\n\n❌ /cancel — cancel")
 
 
 @router.message(AdminStates.cat_new_title)
 async def st_cat_new_title(message: Message, state: FSMContext) -> None:
     title = (message.text or "").strip()
     if not title or len(title) > 64:
-        await message.answer("❌ Название: 1–64 символа. Попробуйте ещё раз:")
+        await message.answer("❌ Name must be 1–64 characters. Please try again:")
         return
     data = await state.get_data()
     parent = data.get("cat_parent")
     cat_id = await db.create_category(parent, title)
     await state.clear()
-    await message.answer(f"✅ Категория «{title}» создана.")
+    await message.answer(f"✅ Category «{title}» created.")
     await message.answer(
-        "Что дальше?",
+        "What would you like to do next?",
         reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="➕ Добавить товар", callback_data=f"admprodnew:{cat_id}")],
-            [InlineKeyboardButton(text="➕ Добавить подкатегорию", callback_data=f"admcatnew:{cat_id}")],
-            [InlineKeyboardButton(text="⚙️ Управление категорией", callback_data=f"admcat:{cat_id}")],
+            [InlineKeyboardButton(text="➕ Add product", callback_data=f"admprodnew:{cat_id}")],
+            [InlineKeyboardButton(text="➕ Add subcategory", callback_data=f"admcatnew:{cat_id}")],
+            [InlineKeyboardButton(text="⚙️ Manage category", callback_data=f"admcat:{cat_id}")],
         ]),
     )
 
@@ -327,10 +327,10 @@ async def cb_cat_sublist(cb: CallbackQuery) -> None:
         vis = "✅" if cat["is_visible"] else "🚫"
         buttons.append([InlineKeyboardButton(text=f"{vis} {cat['title']}",
                                               callback_data=f"admcat:{cat['id']}")])
-    buttons.append([InlineKeyboardButton(text="➕ Новая подкатегория",
+    buttons.append([InlineKeyboardButton(text="➕ New subcategory",
                                           callback_data=f"admcatnew:{cat_id}")])
-    buttons.append([InlineKeyboardButton(text="⬆️ К категории", callback_data=f"admcat:{cat_id}")])
-    await _edit_safe(cb.message, "📂 <b>Подкатегории</b>",
+    buttons.append([InlineKeyboardButton(text="⬆️ К category", callback_data=f"admcat:{cat_id}")])
+    await _edit_safe(cb.message, "📂 <b>Подcategory</b>",
                      InlineKeyboardMarkup(inline_keyboard=buttons))
 
 
@@ -340,19 +340,19 @@ async def cb_cat_rename(cb: CallbackQuery, state: FSMContext) -> None:
     cat_id = int(cb.data.split(":")[1])
     await state.set_state(AdminStates.cat_edit_title)
     await state.update_data(cat_id=cat_id)
-    await cb.message.answer("Введите новое название категории:\n\n❌ /cancel — отмена")
+    await cb.message.answer("Введите новое название category:\n\n❌ /cancel — cancel")
 
 
 @router.message(AdminStates.cat_edit_title)
 async def st_cat_rename(message: Message, state: FSMContext) -> None:
     title = (message.text or "").strip()
     if not title or len(title) > 64:
-        await message.answer("❌ Название: 1–64 символа. Попробуйте ещё раз:")
+        await message.answer("❌ Name must be 1–64 characters. Please try again:")
         return
     data = await state.get_data()
     await db.update_category(data["cat_id"], title=title)
     await state.clear()
-    await message.answer(f"✅ Переименовано в «{title}».", reply_markup=admin_kb())
+    await message.answer(f"✅ Renamed to «{title}».", reply_markup=admin_kb())
 
 
 @router.callback_query(F.data.startswith("admcatvis:"))
@@ -371,14 +371,14 @@ async def cb_cat_photo(cb: CallbackQuery, state: FSMContext) -> None:
     cat_id = int(cb.data.split(":")[1])
     cat = await db.get_category(cat_id)
     if not cat:
-        await cb.answer("Категория не найдена", show_alert=True)
+        await cb.answer("Category not found", show_alert=True)
         return
     await state.set_state(AdminStates.cat_set_photo)
     await state.update_data(cat_id=cat_id)
     await cb.message.answer(
-        f"📷 Отправьте фото для категории «<b>{cat['title']}</b>».\n\n"
-        "Так его увидят покупатели в каталоге.\n"
-        "❌ /cancel — отмена"
+        f"📷 Отправьте фото для category «<b>{cat['title']}</b>».\n\n"
+        "Customers will see it in the catalogue.\n"
+        "❌ /cancel — cancel"
     )
 
 
@@ -389,8 +389,8 @@ async def st_cat_photo(message: Message, state: FSMContext) -> None:
     photo_id = message.photo[-1].file_id
     await db.update_category(cat_id, photo_id=photo_id)
     await state.clear()
-    await message.answer("✅ Фото категории обновлено.")
-    await message.answer_photo(photo_id, caption="👆 Так выглядит фото.")
+    await message.answer("✅ Фото category обновлено.")
+    await message.answer_photo(photo_id, caption="👆 This is how the photo looks.")
     text, kb = await _cat_menu_content(cat_id)
     if text:
         await message.answer(text, reply_markup=kb)
@@ -398,12 +398,12 @@ async def st_cat_photo(message: Message, state: FSMContext) -> None:
 
 @router.message(AdminStates.cat_set_photo)
 async def st_cat_photo_invalid(message: Message) -> None:
-    await message.answer("❌ Это не фото. Отправьте изображение или /cancel")
+    await message.answer("❌ That is not a photo. Send an image or /cancel")
 
 
 @router.callback_query(F.data.startswith("admcatnophoto:"))
 async def cb_cat_no_photo(cb: CallbackQuery) -> None:
-    await cb.answer("Убираю фото...")
+    await cb.answer("Removing photo...")
     cat_id = int(cb.data.split(":")[1])
     await db.update_category(cat_id, photo_id=None)
     await _show_cat_menu(cb, cat_id)
@@ -415,17 +415,17 @@ async def cb_cat_del(cb: CallbackQuery) -> None:
     cat_id = int(cb.data.split(":")[1])
     cat = await db.get_category(cat_id)
     if not cat:
-        await cb.answer("Не найдена", show_alert=True)
+        await cb.answer("Not found", show_alert=True)
         return
     sub_cnt = await db.count_subcategories(cat_id)
     prod_cnt = await db.count_products(cat_id)
     await cb.message.answer(
-        f"⚠️ Удалить категорию «{cat['title']}»?\n\n"
-        f"Будет каскадно удалено: <b>{sub_cnt}</b> подкатегорий, <b>{prod_cnt}</b> товаров "
-        "и все позиции склада. Действие необратимо!",
+        f"⚠️ Delete category «{cat['title']}»?\n\n"
+        f"The following will be deleted recursively: <b>{sub_cnt}</b> subcategories, <b>{prod_cnt}</b> products "
+        "and all stock items. This action cannot be undone!",
         reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="🗑 Да, удалить", callback_data=f"admcatdelok:{cat_id}")],
-            [InlineKeyboardButton(text="❌ Отмена", callback_data=f"admcat:{cat_id}")],
+            [InlineKeyboardButton(text="🗑 Yes, delete", callback_data=f"admcatdelok:{cat_id}")],
+            [InlineKeyboardButton(text="❌ Cancel", callback_data=f"admcat:{cat_id}")],
         ]),
     )
 
@@ -436,7 +436,7 @@ async def cb_cat_del_ok(cb: CallbackQuery) -> None:
     cat_id = int(cb.data.split(":")[1])
     cat = await db.get_category(cat_id)
     await db.delete_category(cat_id)
-    await _edit_safe(cb.message, "🗑 Категория удалена.")
+    await _edit_safe(cb.message, "🗑 Category deleted.")
     if cat and cat["parent_id"] is not None:
         text, kb = await _cat_menu_content(cat["parent_id"])
         if text:
@@ -455,8 +455,8 @@ async def cb_prod_new(cb: CallbackQuery, state: FSMContext) -> None:
     await state.set_state(AdminStates.prod_new_title)
     await state.update_data(new_cat=cat_id)
     await cb.message.answer(
-        "➕ <b>Новый товар</b>\n\n"
-        "Шаг 1/4 — название товара:\n\n❌ /cancel — отмена"
+        "➕ <b>New product</b>\n\n"
+        "Step 1/4 — product name:\n\n❌ /cancel — cancel"
     )
 
 
@@ -464,11 +464,11 @@ async def cb_prod_new(cb: CallbackQuery, state: FSMContext) -> None:
 async def st_prod_title(message: Message, state: FSMContext) -> None:
     title = (message.text or "").strip()
     if not title or len(title) > 100:
-        await message.answer("❌ Название: 1–100 символов. Попробуйте ещё раз:")
+        await message.answer("❌ Name must be 1–100 characters. Please try again:")
         return
     await state.update_data(new_title=title)
     await state.set_state(AdminStates.prod_new_desc)
-    await message.answer("Шаг 2/4 — описание (или «-» чтобы пропустить):")
+    await message.answer("Step 2/4 — description (or “-” to skip):")
 
 
 @router.message(AdminStates.prod_new_desc)
@@ -476,23 +476,23 @@ async def st_prod_desc(message: Message, state: FSMContext) -> None:
     desc = (message.text or "").strip()
     await state.update_data(new_desc="" if desc == "-" else desc)
     await state.set_state(AdminStates.prod_new_price)
-    await message.answer("Шаг 3/4 — цена в рублях (например: 150):")
+    await message.answer("Step 3/4 — price in RUB (for example: 150):")
 
 
 @router.message(AdminStates.prod_new_price)
 async def st_prod_price(message: Message, state: FSMContext) -> None:
     price = db.parse_amount(message.text)
     if not price:
-        await message.answer("❌ Некорректная цена. Введите число, например: 150")
+        await message.answer("❌ Invalid price. Enter a number, for example: 150")
         return
     await state.update_data(new_price=price)
     await state.set_state(AdminStates.prod_new_items)
     await message.answer(
-        "Шаг 4/4 — позиции для автовыдачи.\n\n"
-        "Каждая позиция = единица товара = одна продажа.\n"
+        "Step 4/4 — items for automatic delivery.\n\n"
+        "Each stock item is one product unit and one sale.\n"
         "Отправьте позиции по одной в строке, либо блоками через пустую строку "
         "(если одна позиция многострочная).\n\n"
-        "Пример (3 позиции):\n"
+        "Example (3 items):\n"
         "<code>login1@mail.com:pass1\nlogin2@mail.com:pass2\nlogin3@mail.com:pass3</code>"
     )
 
@@ -501,11 +501,11 @@ async def st_prod_price(message: Message, state: FSMContext) -> None:
 async def st_prod_items(message: Message, state: FSMContext) -> None:
     raw = (message.text or "").strip()
     if not raw:
-        await message.answer("❌ Пусто. Отправьте позиции:")
+        await message.answer("❌ Nothing received. Send the stock items:")
         return
     contents = _split_items(raw)
     if not contents:
-        await message.answer("❌ Не распознано. Попробуйте ещё раз:")
+        await message.answer("❌ Could not parse the items. Please try again:")
         return
     data = await state.get_data()
     product_id = await db.create_product(
@@ -514,9 +514,9 @@ async def st_prod_items(message: Message, state: FSMContext) -> None:
     added = await db.add_product_items(product_id, contents)
     await state.clear()
     await message.answer(
-        f"✅ Товар «<b>{data['new_title']}</b>» создан!\n\n"
-        f"📦 Позиций на складе: <b>{added}</b>\n"
-        f"💵 Цена: <code>{data['new_price']:.2f} ₽</code>",
+        f"✅ Товар «<b>{data['new_title']}</b>» created!\n\n"
+        f"📦 Stock items: <b>{added}</b>\n"
+        f"💵 Price: <code>{data['new_price']:.2f} ₽</code>",
         reply_markup=admin_kb(),
     )
 
@@ -535,7 +535,7 @@ async def cb_prod_list(cb: CallbackQuery) -> None:
     cat_id = int(cb.data.split(":")[1])
     prods = await db.products_in(cat_id, visible_only=False)
     if not prods:
-        await cb.answer("Товаров нет", show_alert=True)
+        await cb.answer("No products found", show_alert=True)
         return
     stock_map = await db.products_stock_map(cat_id)
     buttons = []
@@ -543,11 +543,11 @@ async def cb_prod_list(cb: CallbackQuery) -> None:
         stock = stock_map.get(p["id"], 0)
         vis = "✅" if p["is_visible"] else "🚫"
         buttons.append([InlineKeyboardButton(
-            text=f"{vis} {p['title']} · {stock} шт · {p['price']:.2f}",
+            text=f"{vis} {p['title']} · {stock} items · {p['price']:.2f}",
             callback_data=f"admprod:{p['id']}",
         )])
-    buttons.append([InlineKeyboardButton(text="⬆️ К категории", callback_data=f"admcat:{cat_id}")])
-    await _edit_safe(cb.message, "📦 <b>Товары</b> (видимость · остаток · цена)",
+    buttons.append([InlineKeyboardButton(text="⬆️ К category", callback_data=f"admcat:{cat_id}")])
+    await _edit_safe(cb.message, "📦 <b>Products</b> (visibility · stock · price)",
                      InlineKeyboardMarkup(inline_keyboard=buttons))
 
 
@@ -560,31 +560,31 @@ async def _prod_menu_content(product_id: int) -> tuple:
     cur = await conn.execute("SELECT COUNT(*) FROM product_items WHERE product_id = ?", (product_id,))
     items_total = (await cur.fetchone())[0]
     photo_row = [InlineKeyboardButton(
-        text=("📷 Заменить фото" if product["photo_id"] else "📷 Добавить фото"),
+        text=("📷 Replace photo" if product["photo_id"] else "📷 Add photo"),
         callback_data=f"admprod:photo:{product_id}")]
     if product["photo_id"]:
         photo_row.append(InlineKeyboardButton(
-            text="🗑 Убрать фото", callback_data=f"admprod:nophoto:{product_id}"))
+            text="🗑 Remove photo", callback_data=f"admprod:nophoto:{product_id}"))
     buttons = [
-        [InlineKeyboardButton(text="✏️ Название", callback_data=f"admprod:title:{product_id}"),
-         InlineKeyboardButton(text="💵 Цена", callback_data=f"admprod:price:{product_id}")],
-        [InlineKeyboardButton(text="📝 Описание", callback_data=f"admprod:desc:{product_id}"),
+        [InlineKeyboardButton(text="✏️ Name", callback_data=f"admprod:title:{product_id}"),
+         InlineKeyboardButton(text="💵 Price", callback_data=f"admprod:price:{product_id}")],
+        [InlineKeyboardButton(text="📝 Description", callback_data=f"admprod:desc:{product_id}"),
          InlineKeyboardButton(
-             text=("👁 Скрыть" if product["is_visible"] else "👁 Показать"),
+             text=("👁 Hide" if product["is_visible"] else "👁 Show"),
              callback_data=f"admprod:vis:{product_id}")],
         photo_row,
-        [InlineKeyboardButton(text=f"➕ Добавить позиции (в наличии {stock})",
+        [InlineKeyboardButton(text=f"➕ Add stock items (in stock {stock})",
                               callback_data=f"admprod:additems:{product_id}")],
-        [InlineKeyboardButton(text="🗑 Удалить товар", callback_data=f"admprod:del:{product_id}")],
-        [InlineKeyboardButton(text="⬆️ К категории", callback_data=f"admcat:{product['category_id']}")],
+        [InlineKeyboardButton(text="🗑 Delete товар", callback_data=f"admprod:del:{product_id}")],
+        [InlineKeyboardButton(text="⬆️ К category", callback_data=f"admcat:{product['category_id']}")],
     ]
     text = (
         f"📦 <b>{product['title']}</b> <code>#{product_id}</code>\n\n"
         f"📝 {product['description'] or '—'}\n\n"
-        f"💵 Цена: <code>{product['price']:.2f} ₽</code>\n"
-        f"📦 В наличии: <b>{stock}</b> (всего заведено: <b>{items_total}</b>)\n"
-        f"Фото: {'📷 установлено' if product['photo_id'] else '— нет'}\n"
-        f"Статус: {'✅ виден' if product['is_visible'] else '🚫 скрыт'}"
+        f"💵 Price: <code>{product['price']:.2f} ₽</code>\n"
+        f"📦 В наличии: <b>{stock}</b> (total added: <b>{items_total}</b>)\n"
+        f"Фото: {'📷 set' if product['photo_id'] else '— none'}\n"
+        f"Статус: {'✅ visible' if product['is_visible'] else '🚫 hidden'}"
     )
     return text, InlineKeyboardMarkup(inline_keyboard=buttons)
 
@@ -603,7 +603,7 @@ async def cb_prod_manage(cb: CallbackQuery, state: FSMContext) -> None:
     await cb.answer()
     parts = cb.data.split(":")
     if parts[0] == "admprodmenu" or len(parts) == 2:
-        # admprodmenu:{id} или вход из списка товаров admprod:{id}
+        # admprodmenu:{id} или вход из списка products admprod:{id}
         action: str = "menu"
         product_id = int(parts[-1])
     else:
@@ -620,17 +620,17 @@ async def cb_prod_manage(cb: CallbackQuery, state: FSMContext) -> None:
             await cb.answer("Товар не найден", show_alert=True)
             return
         await cb.message.answer(
-            f"⚠️ Удалить товар «{product['title']}» со всеми позициями склада?",
+            f"⚠️ Delete product «{product['title']}» and all its stock items? ",
             reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-                [InlineKeyboardButton(text="🗑 Да, удалить", callback_data=f"admprod:delok:{product_id}")],
-                [InlineKeyboardButton(text="❌ Отмена", callback_data=f"admprodmenu:{product_id}")],
+                [InlineKeyboardButton(text="🗑 Yes, delete", callback_data=f"admprod:delok:{product_id}")],
+                [InlineKeyboardButton(text="❌ Cancel", callback_data=f"admprodmenu:{product_id}")],
             ]),
         )
         return
     if action == "delok":
         cat_id = product["category_id"] if product else None
         await db.delete_product(product_id)
-        await _edit_safe(cb.message, "🗑 Товар удалён.")
+        await _edit_safe(cb.message, "🗑 Product deleted.")
         if cat_id:
             text, kb = await _cat_menu_content(cat_id)
             if text:
@@ -640,7 +640,7 @@ async def cb_prod_manage(cb: CallbackQuery, state: FSMContext) -> None:
         await state.set_state(AdminStates.prod_add_items)
         await state.update_data(prod_id=product_id)
         await cb.message.answer(
-            "Отправьте новые позиции (по одной в строке или блоками через пустую строку):"
+            "Send new stock items (one per line or in blocks separated by a blank line):"
         )
         return
     if action == "photo":
@@ -651,8 +651,8 @@ async def cb_prod_manage(cb: CallbackQuery, state: FSMContext) -> None:
         await state.update_data(prod_id=product_id)
         await cb.message.answer(
             f"📷 Отправьте фото для товара «<b>{product['title']}</b>».\n\n"
-            "Так его увидят покупатели в каталоге.\n"
-            "❌ /cancel — отмена"
+            "Customers will see it in the catalogue.\n"
+            "❌ /cancel — cancel"
         )
         return
     if action == "nophoto":
@@ -665,17 +665,17 @@ async def cb_prod_manage(cb: CallbackQuery, state: FSMContext) -> None:
     if action == "price":
         await state.set_state(AdminStates.prod_edit_field)
         await state.update_data(prod_id=product_id, field="price")
-        await cb.message.answer("Введите новую цену в рублях:")
+        await cb.message.answer("Enter the new price in RUB:")
         return
     if action == "title":
         await state.set_state(AdminStates.prod_edit_field)
         await state.update_data(prod_id=product_id, field="title")
-        await cb.message.answer("Введите новое название:")
+        await cb.message.answer("Enter the new name:")
         return
     if action == "desc":
         await state.set_state(AdminStates.prod_edit_field)
         await state.update_data(prod_id=product_id, field="desc")
-        await cb.message.answer("Введите новое описание (или «-» для пустого):")
+        await cb.message.answer("Enter the new description (or “-” for an empty description):")
         return
     await _show_prod_menu(cb, product_id)
 
@@ -688,7 +688,7 @@ async def st_prod_photo(message: Message, state: FSMContext) -> None:
     await db.update_product(product_id, photo_id=photo_id)
     await state.clear()
     await message.answer("✅ Фото товара обновлено.")
-    await message.answer_photo(photo_id, caption="👆 Так выглядит фото.")
+    await message.answer_photo(photo_id, caption="👆 This is how the photo looks.")
     text, kb = await _prod_menu_content(product_id)
     if text:
         await message.answer(text, reply_markup=kb)
@@ -696,7 +696,7 @@ async def st_prod_photo(message: Message, state: FSMContext) -> None:
 
 @router.message(AdminStates.prod_set_photo)
 async def st_prod_photo_invalid(message: Message) -> None:
-    await message.answer("❌ Это не фото. Отправьте изображение или /cancel")
+    await message.answer("❌ That is not a photo. Send an image or /cancel")
 
 
 @router.message(AdminStates.prod_edit_field)
@@ -707,21 +707,21 @@ async def st_prod_edit_field(message: Message, state: FSMContext) -> None:
     if field == "price":
         price = db.parse_amount(message.text)
         if not price:
-            await message.answer("❌ Некорректная цена. Введите число:")
+            await message.answer("❌ Invalid price. Enter a number:")
             return
         await db.update_product(product_id, price=price)
-        msg = f"✅ Цена обновлена: <code>{price:.2f} ₽</code>"
+        msg = f"✅ Price updated: <code>{price:.2f} ₽</code>"
     elif field == "title":
         title = (message.text or "").strip()
         if not title:
-            await message.answer("❌ Пустое название. Введите снова:")
+            await message.answer("❌ The name cannot be empty. Please try again:")
             return
         await db.update_product(product_id, title=title)
-        msg = f"✅ Название обновлено: <b>{title}</b>"
+        msg = f"✅ Name updated: <b>{title}</b>"
     else:
         desc = (message.text or "").strip()
         await db.update_product(product_id, description="" if desc == "-" else desc)
-        msg = "✅ Описание обновлено."
+        msg = "✅ Description updated."
     await state.clear()
     await message.answer(msg, reply_markup=admin_kb())
 
@@ -730,7 +730,7 @@ async def st_prod_edit_field(message: Message, state: FSMContext) -> None:
 async def st_prod_add_items(message: Message, state: FSMContext) -> None:
     raw = (message.text or "").strip()
     if not raw:
-        await message.answer("❌ Пусто. Отправьте позиции:")
+        await message.answer("❌ Nothing received. Send the stock items:")
         return
     contents = _split_items(raw)
     data = await state.get_data()
@@ -738,7 +738,7 @@ async def st_prod_add_items(message: Message, state: FSMContext) -> None:
     stock = await db.product_stock(data["prod_id"])
     await state.clear()
     await message.answer(
-        f"✅ Добавлено позиций: <b>{added}</b>\n📦 Теперь на складе: <b>{stock}</b>",
+        f"✅ Items added: <b>{added}</b>\n📦 Current stock: <b>{stock}</b>",
         reply_markup=admin_kb(),
     )
 
@@ -750,8 +750,8 @@ async def cb_users(cb: CallbackQuery, state: FSMContext) -> None:
     await cb.answer()
     await state.set_state(AdminStates.find_user)
     await cb.message.answer(
-        "👥 <b>Поиск пользователя</b>\n\n"
-        "Отправьте ID или @username:\n\n❌ /cancel — отмена"
+        "👥 <b>Find a user</b>\n\n"
+        "Send the user ID or @username:\n\n❌ /cancel — cancel"
     )
 
 
@@ -765,19 +765,19 @@ async def st_find_user(message: Message, state: FSMContext) -> None:
         cur = await conn.execute("SELECT * FROM users WHERE username = ? COLLATE NOCASE", (query,))
     row = await cur.fetchone()
     if not row:
-        await message.answer("❌ Пользователь не найден. Попробуйте ещё раз или /cancel")
+        await message.answer("❌ User not found. Try again or /cancel")
         return
     user = dict(row)
     await state.set_state(AdminStates.balance_amount)
     await state.update_data(target_user=user["user_id"])
-    ban_btn = ("🚫 Забанить" if not user["banned"] else "✅ Разбанить")
+    ban_btn = ("🚫 Ban user" if not user["banned"] else "✅ Unban user")
     await message.answer(
-        "👤 <b>Пользователь</b>\n\n"
+        "👤 <b>User</b>\n\n"
         f"🆔 <code>{user['user_id']}</code> · @{user['username'] or '—'} · {user['full_name']}\n"
-        f"💰 Баланс: <code>{user['balance']:.2f} ₽</code>\n"
-        f"🛒 Покупок: <b>{user['purchases_cnt']}</b> на <code>{user['total_spent']:.2f}</code>\n"
-        f"⭐️ Статус: {'🚫 забанен' if user['banned'] else '✅ активен'}\n\n"
-        "Введите изменение баланса (10 = +10, -5 = −5) или используйте кнопки:",
+        f"💰 Balance: <code>{user['balance']:.2f} ₽</code>\n"
+        f"🛒 Purchases: <b>{user['purchases_cnt']}</b> на <code>{user['total_spent']:.2f}</code>\n"
+        f"⭐️ Status: {'🚫 banned' if user['banned'] else '✅ active'}\n\n"
+        "Enter a balance adjustment (10 = +10, -5 = −5), or use the buttons:",
         reply_markup=InlineKeyboardMarkup(inline_keyboard=[
             [InlineKeyboardButton(text=ban_btn, callback_data=f"admuserban:{user['user_id']}")],
         ]),
@@ -790,17 +790,17 @@ async def cb_user_ban(cb: CallbackQuery) -> None:
     target = int(cb.data.split(":")[1])
     user = await db.get_user(target)
     if not user:
-        await cb.answer("Не найден", show_alert=True)
+        await cb.answer("Not found", show_alert=True)
         return
     await db.set_banned(target, not bool(user["banned"]))
     user = await db.get_user(target)
     await _edit_safe(
         cb.message,
-        f"👤 <code>{target}</code> · статус: "
-        f"{'🚫 забанен' if user['banned'] else '✅ активен'}",
+        f"👤 <code>{target}</code> · status: "
+        f"{'🚫 banned' if user['banned'] else '✅ active'}",
         InlineKeyboardMarkup(inline_keyboard=[
             [InlineKeyboardButton(
-                text=("🚫 Забанить" if not user["banned"] else "✅ Разбанить"),
+                text=("🚫 Ban user" if not user["banned"] else "✅ Unban user"),
                 callback_data=f"admuserban:{target}")],
         ]),
     )
@@ -812,7 +812,7 @@ async def st_balance_amount(message: Message, state: FSMContext) -> None:
     try:
         delta = float(raw)
     except ValueError:
-        await message.answer("❌ Введите число (напр. 10 или -5):")
+        await message.answer("❌ Enter a number (e.g. 10 or -5):")
         return
     data = await state.get_data()
     target = data["target_user"]
@@ -820,16 +820,16 @@ async def st_balance_amount(message: Message, state: FSMContext) -> None:
     user = await db.get_user(target)
     await state.clear()
     await message.answer(
-        f"✅ Баланс изменён на {delta:+.2f}\n\n"
+        f"✅ Balance changed by {delta:+.2f}\n\n"
         f"👤 <code>{target}</code>\n"
-        f"💰 Новый баланс: <code>{user['balance']:.2f} ₽</code>",
+        f"💰 New balance: <code>{user['balance']:.2f} ₽</code>",
         reply_markup=admin_kb(),
     )
     with suppress(Exception):
         await message.bot.send_message(
             target,
-            f"💠 Ваш баланс изменён администратором: {delta:+.2f} ₽\n"
-            f"💰 Новый баланс: <code>{user['balance']:.2f} ₽</code>",
+            f"💠 Your balance was changed by an administrator: {delta:+.2f} ₽\n"
+            f"💰 New balance: <code>{user['balance']:.2f} ₽</code>",
         )
 
 
@@ -845,12 +845,12 @@ async def cb_deposits(cb: CallbackQuery) -> None:
     rows = [dict(r) for r in await cur.fetchall()]
     dep_stats = await db.deposits_stats()
     lines = [
-        "💳 <b>Пополнения</b>\n",
-        f"✅ Зачислено всего: <code>{dep_stats['paid_sum']:.2f} ₽</code>",
-        f"⏳ Ожидают оплаты: <b>{dep_stats['pending_cnt']}</b>\n",
+        "💳 <b>Deposits</b>\n",
+        f"✅ Total credited: <code>{dep_stats['paid_sum']:.2f} ₽</code>",
+        f"⏳ Awaiting payment: <b>{dep_stats['pending_cnt']}</b>\n",
     ]
     if not rows:
-        lines.append("— записей нет —")
+        lines.append("— no records —")
     for d in rows:
         emoji = {"paid": "✅", "pending": "⏳", "expired": "⌛️", "canceled": "❌"}.get(d["status"], "❔")
         name = d.get("username") or d.get("full_name") or d["user_id"]
