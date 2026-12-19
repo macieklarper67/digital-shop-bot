@@ -137,7 +137,7 @@ async def _xrocket_create(amount_usdt: float, payload: str) -> Optional[dict]:
     )
     if not data:
         return None
-    # XRocket: {"success": true, "data": {...}} или старый формат {"id": ...}
+    # XRocket: {"success": true, "data": {...}} or the legacy format {"id": ...}
     inv = data.get("data") if isinstance(data.get("data"), dict) else data
     if not isinstance(inv, dict):
         return None
@@ -181,9 +181,9 @@ async def _xrocket_get(invoice_id: str) -> Optional[dict]:
 # ------------------------------------------------------------------ unified interface
 
 async def create_invoice(provider: str, amount_rub: float, payload: str) -> Optional[dict]:
-    """Создаёт счёт на сумму в рублях, конвертированную в USDT по курсу.
+    """Creates an invoice for a RUB amount converted to USDT using the current exchange rate.
 
-    Возвращает нормализованный dict (или None при ошибке).
+    Returns a normalized dictionary, or None if the request fails.
     """
     usd_rate = await rates.get_usd_rate()
     if usd_rate <= 0:
@@ -207,7 +207,7 @@ async def create_invoice(provider: str, amount_rub: float, payload: str) -> Opti
 
 
 async def get_invoice(provider: str, invoice_id: str) -> Optional[dict]:
-    """Возвращает нормализованный статус инвойса (или None, если не удалось получить)."""
+    """Returns the normalized invoice status, or None if it could not be retrieved."""
     if provider == "cryptobot" and config.CRYPTOBOT_TOKEN:
         return await _cryptobot_get(invoice_id)
     if provider == "xrocket" and config.XROCKET_TOKEN:
@@ -216,10 +216,10 @@ async def get_invoice(provider: str, invoice_id: str) -> Optional[dict]:
 
 
 async def get_invoices_bulk(provider: str, invoice_ids: list[str]) -> Optional[dict[str, dict]]:
-    """Пакетная проверка инвойсов: {invoice_id: norm_invoice} одним запросом.
+    """Checks multiple invoices in one request: {invoice_id: norm_invoice}.
 
-    Пока поддерживает только CryptoBot (getInvoices принимает список id).
-    Для остальных провайдеров возвращает None — вызывающий код проверит по одному.
+    Currently supports CryptoBot only (getInvoices accepts a list of IDs).
+    Returns None for other providers; the caller will check those invoices individually.
     """
     if provider != "cryptobot" or not config.CRYPTOBOT_TOKEN or not invoice_ids:
         return None
