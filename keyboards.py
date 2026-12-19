@@ -126,7 +126,7 @@ def deposit_provider_kb() -> InlineKeyboardMarkup:
 
 
 def deposit_amount_kb() -> InlineKeyboardMarkup:
-    quick = [100, 250, 500, 1000, 2500]  # рубли
+    quick = [100, 250, 500, 1000, 2500]  # RUB
     row = [InlineKeyboardButton(text=f"{a} ₽", callback_data=f"depamt:{a}") for a in quick]
     return InlineKeyboardMarkup(inline_keyboard=[row])
 
