@@ -1,4 +1,4 @@
-"""Smoke-тест: инициализация БД и полный сценарий без Telegram (запускать можно без токена).
+"""Smoke test: database initialization and full workflow without Telegram (can run without a bot token).
 
 python test_smoke.py
 """
@@ -22,38 +22,38 @@ async def main() -> None:
     ok = lambda label: print(f"  ✅ {label}")
 
     # --- пользователь и валюта
-    await db.upsert_user(1, "tester", "Тест Тестов")
+    await db.upsert_user(1, "tester", "Test User")
     u = await db.get_user(1)
     assert u and u["balance"] == 0 and u["currency"] == "RUB"
-    ok("создание пользователя, валюта по умолчанию RUB")
+    ok("create user, default currency RUB")
 
-    await db.upsert_user(1, "tester2", "Тест Тестов")
+    await db.upsert_user(1, "tester2", "Test User")
     u = await db.get_user(1)
     assert u["username"] == "tester2" and u["balance"] == 0 and u["currency"] == "RUB"
-    ok("upsert не сбрасывает баланс и валюту")
+    ok("upsert does not reset balance or currency")
 
     await db.set_currency(1, "USD")
     assert await db.get_currency(1) == "USD"
     await db.set_currency(1, "RUB")
-    ok("смена валюты отображения")
+    ok("change display currency")
 
     # --- категории
-    root = await db.create_category(None, "Аккаунты")
+    root = await db.create_category(None, "Accounts")
     sub = await db.create_category(root, "Steam")
-    assert (await db.get_category(root))["title"] == "Аккаунты"
+    assert (await db.get_category(root))["title"] == "Accounts"
     assert (await db.child_categories(root))[0]["id"] == sub
-    ok("категории и подкатегории")
+    ok("categories and subcategories")
 
     # --- товары и склад (цены в рублях)
-    prod = await db.create_product(sub, "Steam Basic", "Описание", 1000.0)
+    prod = await db.create_product(sub, "Steam Basic", "Description", 1000.0)
     await db.add_product_items(prod, ["acc1:pass1", "acc2:pass2", "acc3:pass3"])
     assert await db.product_stock(prod) == 3
-    ok("товар + 3 позиции")
+    ok("product + 3 stock items")
 
     # --- покупка без денег
     res = await db.buy_product(1, prod)
     assert res == {"ok": False, "error": "insufficient_funds", "need": 1000.0}
-    ok("покупка без денег отклонена")
+    ok("purchase without funds is rejected")
 
     # --- покупка с деньгами
     await db.change_balance(1, 2500.0)
@@ -64,7 +64,7 @@ async def main() -> None:
     assert u["balance"] == 1500.0 and u["purchases_cnt"] == 1 and u["total_spent"] == 1000.0
     purchases = await db.user_purchases(1)
     assert purchases[0]["item_content"] == "acc1:pass1"
-    ok("автовыдача: списание, выдача, история")
+    ok("automatic delivery: debit, delivery, purchase history")
 
     # --- склад закончился
     await db.change_balance(1, 10000.0)
@@ -73,7 +73,7 @@ async def main() -> None:
     assert await db.product_stock(prod) == 0
     res = await db.buy_product(1, prod)
     assert res["ok"] is False and res["error"] == "out_of_stock"
-    ok("склад закончился → out_of_stock")
+    ok("stock depleted → out_of_stock")
 
     # --- фото категорий и товаров
     await db.update_category(sub, photo_id="AgACAgIAAx0_cat")
@@ -84,7 +84,7 @@ async def main() -> None:
     assert (await db.get_product(prod))["photo_id"] == "AgACAgIAAx0_prod"
     await db.update_product(prod, photo_id=None)
     assert (await db.get_product(prod))["photo_id"] is None
-    ok("фото категорий и товаров: установка и сброс")
+    ok("category and product photos: set and clear")
 
     await db.update_category(root, photo_id="root_photo")
     await db.update_product(prod, photo_id="prod_photo")
@@ -93,7 +93,7 @@ async def main() -> None:
     assert cat_photo is None and markup is not None
     text, markup, cat_photo = await kb_mod.build_catalog(root)
     assert cat_photo == "root_photo"
-    ok("каталог возвращает фото категории")
+    ok("catalogue returns category photo")
     # баланс: 0 +2500 -1000 +10000 -1000 -1000 = 9500
     u = await db.get_user(1)
     assert u["balance"] == 9500.0
@@ -102,7 +102,7 @@ async def main() -> None:
     assert await db.mark_deposit_paid(dep) is False  # повторно не зачислит
     u = await db.get_user(1)
     assert u["balance"] == 10500.0
-    ok("депозит: зачисление ровно один раз")
+    ok("deposit: credited exactly once")
 
     # --- курсы и форматирование (manual: 90 ₽/$)
     usd = await rates.get_usd_rate()
@@ -111,7 +111,7 @@ async def main() -> None:
     assert rates.fmt(900.0, "USD", usd) == "10.00 $"
     assert "900.00 ₽" in rates.fmt_pair(900.0, "RUB", usd)
     assert "10.00 $" in rates.fmt_pair(900.0, "USD", usd)
-    ok("конвертация и форматирование валют")
+    ok("currency conversion and formatting")
 
     # --- миграция: старая база без колонки currency
     await db.close_db()
@@ -125,7 +125,7 @@ async def main() -> None:
     await db.init_db()
     u = await db.get_user(1)
     assert u["currency"] == "RUB" and u["balance"] == 10500.0
-    ok("миграция старой базы: currency добавлен, данные целы")
+    ok("old database migration: currency added, data preserved")
 
     # --- рассылка-состояние
     await db.save_broadcast_state("hello", None, None, 10)
@@ -134,15 +134,15 @@ async def main() -> None:
     await db.update_broadcast_progress(5, 1)
     await db.clear_broadcast_state()
     assert await db.get_broadcast_state() is None
-    ok("состояние рассылки")
+    ok("broadcast state")
 
-    # --- статистика
+    # --- statistics
     assert await db.count_users() == 1
     assert abs(await db.total_revenue() - 3000.0) < 1e-9
-    ok("статистика")
+    ok("statistics")
 
     await db.close_db()
-    print("\n🎉 ВСЕ ТЕСТЫ ПРОЙДЕНЫ")
+    print("\n🎉 ALL TESTS PASSED")
 
 
 if __name__ == "__main__":
