@@ -84,7 +84,7 @@ async def invoices_poller(bot: Bot) -> None:
                     bulk = await get_invoices_bulk(
                         "cryptobot", [d["invoice_id"] for d in cb_ids]
                     )
-                    if bulk is not None:  # None = сетевая ошибка, пропускаем
+                    if bulk is not None:  # None means a network error; skip this batch
                         for dep in cb_ids:
                             inv = bulk.get(dep["invoice_id"])
                             if not inv:
@@ -116,7 +116,7 @@ async def main() -> None:
 
     await db.init_db()
 
-    # прогрев кэша курса до старта поллинга (плюс лог источника)
+    # Warm the exchange-rate cache before polling starts (and log the source).
     usd = await rates.get_usd_rate()
     log.info("USDT rate: %.2f RUB (source: %s)", usd, rates.rate_source())
 
@@ -126,8 +126,8 @@ async def main() -> None:
     )
     dp = Dispatcher(storage=MemoryStorage())
 
-    # роутеры: админские first (фильтр по callback-префиксам не даёт пересечений,
-    # но пусть admin обрабатывает свои команды раньше)
+    # Routers: register admin handlers first (callback prefixes do not overlap,
+    # but admin handlers should process their commands first).
     dp.include_router(admin.router)
     dp.include_router(user.router)
 
