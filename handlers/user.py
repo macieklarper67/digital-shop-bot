@@ -196,7 +196,7 @@ async def cb_main(cb: CallbackQuery, state: FSMContext) -> None:
     balance = float(user["balance"]) if user else 0.0
     cur = user["currency"] if user else "RUB"
     usd = await _usd()
-    # inline-кнопки не заменить reply-клавиатурой через edit — шлём новое сообщение
+    # Inline buttons cannot be replaced with a reply keyboard by editing; send a new message instead.
     await cb.message.answer(
         texts.main_menu_text(cb.from_user.full_name, balance, cur, usd),
         reply_markup=kb.main_menu_kb(config.is_admin(cb.from_user.id)),
@@ -321,7 +321,7 @@ async def cb_buy_ok(cb: CallbackQuery) -> None:
             )
 
 
-# ---------------------------------------------------------------- пополнение
+# ---------------------------------------------------------------- top-up
 
 @router.message(F.text == "💳 Top up")
 async def btn_deposit(message: Message, state: FSMContext) -> None:
