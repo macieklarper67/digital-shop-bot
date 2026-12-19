@@ -21,7 +21,7 @@ async def main() -> None:
     await db.init_db()
     ok = lambda label: print(f"  ✅ {label}")
 
-    # --- пользователь и валюта
+    # --- user and currency
     await db.upsert_user(1, "tester", "Test User")
     u = await db.get_user(1)
     assert u and u["balance"] == 0 and u["currency"] == "RUB"
@@ -37,25 +37,25 @@ async def main() -> None:
     await db.set_currency(1, "RUB")
     ok("change display currency")
 
-    # --- категории
+    # --- categories
     root = await db.create_category(None, "Accounts")
     sub = await db.create_category(root, "Steam")
     assert (await db.get_category(root))["title"] == "Accounts"
     assert (await db.child_categories(root))[0]["id"] == sub
     ok("categories and subcategories")
 
-    # --- товары и склад (цены в рублях)
+    # --- products and stock (prices in RUB)
     prod = await db.create_product(sub, "Steam Basic", "Description", 1000.0)
     await db.add_product_items(prod, ["acc1:pass1", "acc2:pass2", "acc3:pass3"])
     assert await db.product_stock(prod) == 3
     ok("product + 3 stock items")
 
-    # --- покупка без денег
+    # --- purchase without sufficient funds
     res = await db.buy_product(1, prod)
     assert res == {"ok": False, "error": "insufficient_funds", "need": 1000.0}
     ok("purchase without funds is rejected")
 
-    # --- покупка с деньгами
+    # --- purchase with sufficient funds
     await db.change_balance(1, 2500.0)
     res = await db.buy_product(1, prod)
     assert res["ok"] and res["content"] == "acc1:pass1"
@@ -66,7 +66,7 @@ async def main() -> None:
     assert purchases[0]["item_content"] == "acc1:pass1"
     ok("automatic delivery: debit, delivery, purchase history")
 
-    # --- склад закончился
+    # --- out-of-stock case
     await db.change_balance(1, 10000.0)
     for _ in range(2):
         await db.buy_product(1, prod)
@@ -75,7 +75,7 @@ async def main() -> None:
     assert res["ok"] is False and res["error"] == "out_of_stock"
     ok("stock depleted → out_of_stock")
 
-    # --- фото категорий и товаров
+    # --- category and product photos
     await db.update_category(sub, photo_id="AgACAgIAAx0_cat")
     assert (await db.get_category(sub))["photo_id"] == "AgACAgIAAx0_cat"
     await db.update_category(sub, photo_id=None)
@@ -94,17 +94,17 @@ async def main() -> None:
     text, markup, cat_photo = await kb_mod.build_catalog(root)
     assert cat_photo == "root_photo"
     ok("catalogue returns category photo")
-    # баланс: 0 +2500 -1000 +10000 -1000 -1000 = 9500
+    # balance: 0 +2500 -1000 +10000 -1000 -1000 = 9500
     u = await db.get_user(1)
     assert u["balance"] == 9500.0
     dep = await db.create_deposit(1, "cryptobot", "inv-1", 1000.0, 1000.0)
     assert await db.mark_deposit_paid(dep) is True
-    assert await db.mark_deposit_paid(dep) is False  # повторно не зачислит
+    assert await db.mark_deposit_paid(dep) is False  # must not credit twice
     u = await db.get_user(1)
     assert u["balance"] == 10500.0
     ok("deposit: credited exactly once")
 
-    # --- курсы и форматирование (manual: 90 ₽/$)
+    # --- exchange rates and formatting (manual: 90 RUB/USD)
     usd = await rates.get_usd_rate()
     assert usd == 90.0
     assert rates.fmt(900.0, "RUB", usd) == "900.00 ₽"
@@ -113,7 +113,7 @@ async def main() -> None:
     assert "10.00 $" in rates.fmt_pair(900.0, "USD", usd)
     ok("currency conversion and formatting")
 
-    # --- миграция: старая база без колонки currency
+    # --- migration: old database without the currency column
     await db.close_db()
     import aiosqlite
     async with aiosqlite.connect("test_shop.db") as conn:
@@ -127,7 +127,7 @@ async def main() -> None:
     assert u["currency"] == "RUB" and u["balance"] == 10500.0
     ok("old database migration: currency added, data preserved")
 
-    # --- рассылка-состояние
+    # --- broadcast state
     await db.save_broadcast_state("hello", None, None, 10)
     st = await db.get_broadcast_state()
     assert st["text"] == "hello" and st["total"] == 10
