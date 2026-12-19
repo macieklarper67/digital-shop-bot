@@ -266,7 +266,7 @@ async def _cat_menu_content(cat_id: int) -> tuple:
     text = (
         f"🏷 <b>{cat['title']}</b> <code>#{cat_id}</code>\n\n"
         f"Subcategories: <b>{sub_cnt}</b> · Products: <b>{prod_cnt}</b>\n"
-        f"Фото: {'📷 set' if cat['photo_id'] else '— none'}\n"
+        f"Photo: {'📷 set' if cat['photo_id'] else '— none'}\n"
         f"Status: {'✅ visible' if cat['is_visible'] else '🚫 hidden'}"
     )
     return text, InlineKeyboardMarkup(inline_keyboard=buttons)
@@ -583,7 +583,7 @@ async def _prod_menu_content(product_id: int) -> tuple:
         f"📝 {product['description'] or '—'}\n\n"
         f"💵 Price: <code>{product['price']:.2f} ₽</code>\n"
         f"📦 In stock: <b>{stock}</b> (total added: <b>{items_total}</b>)\n"
-        f"Фото: {'📷 set' if product['photo_id'] else '— none'}\n"
+        f"Photo: {'📷 set' if product['photo_id'] else '— none'}\n"
         f"Status: {'✅ visible' if product['is_visible'] else '🚫 hidden'}"
     )
     return text, InlineKeyboardMarkup(inline_keyboard=buttons)
