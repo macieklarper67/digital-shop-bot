@@ -98,7 +98,7 @@ async def _rate_from_erapi() -> Optional[float]:
 
 
 async def get_usd_rate() -> float:
-    """₽ за 1 USDT: CryptoBot → Binance → er-api → устаревший кэш → USD_RATE."""
+    """RUB per 1 USDT: CryptoBot → Binance → er-api → stale cache → USD_RATE."""
     global _cached_rate, _cached_ts, _cached_src
     if config.RATE_MODE == "manual":
         return config.USD_RATE
