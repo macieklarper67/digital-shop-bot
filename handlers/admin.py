@@ -21,19 +21,19 @@ router = Router()
 
 
 class AdminStates(StatesGroup):
-    cat_new_title = State()      # cat_parent в данных
-    cat_edit_title = State()     # cat_id в данных
-    cat_set_photo = State()      # cat_id в данных
-    prod_new_title = State()     # new_cat в данных
+    cat_new_title = State()      # cat_parent in FSM data
+    cat_edit_title = State()     # cat_id in FSM data
+    cat_set_photo = State()      # cat_id in FSM data
+    prod_new_title = State()     # new_cat in FSM data
     prod_new_desc = State()
     prod_new_price = State()
     prod_new_items = State()
-    prod_add_items = State()     # prod_id в данных
-    prod_set_photo = State()     # prod_id в данных
-    prod_edit_field = State()    # prod_id, field в данных
+    prod_add_items = State()     # prod_id in FSM data
+    prod_set_photo = State()     # prod_id in FSM data
+    prod_edit_field = State()    # prod_id and field in FSM data
     broadcast_text = State()
     find_user = State()
-    balance_amount = State()     # target_user в данных
+    balance_amount = State()     # target_user in FSM data
 
 
 # ---------------------------------------------------------------- helpers
@@ -54,7 +54,7 @@ async def _edit_safe(message: Message, text: str, reply_markup=None) -> None:
         await message.edit_text(text, reply_markup=reply_markup)
 
 
-# ---------------------------------------------------------------- вход
+# ---------------------------------------------------------------- entry
 
 @router.message(Command("admin"))
 async def cmd_admin(message: Message) -> None:
@@ -71,7 +71,7 @@ async def cb_admin_home(cb: CallbackQuery, state: FSMContext) -> None:
     await _edit_safe(cb.message, "⚙️ <b>Admin panel</b>\n\nChoose a section:", admin_kb())
 
 
-# ---------------------------------------------------------------- статистика
+# ---------------------------------------------------------------- statistics
 
 @router.callback_query(F.data == "adm:stats")
 async def cb_stats(cb: CallbackQuery) -> None:
@@ -108,7 +108,7 @@ async def cb_stats(cb: CallbackQuery) -> None:
     await _edit_safe(cb.message, text, admin_kb())
 
 
-# ---------------------------------------------------------------- отмена
+# ---------------------------------------------------------------- cancellation
 
 @router.message(Command("cancel"))
 async def cmd_cancel(message: Message, state: FSMContext) -> None:
@@ -122,7 +122,7 @@ async def cmd_cancel(message: Message, state: FSMContext) -> None:
         await message.answer("⚙️ Admin panel:", reply_markup=admin_kb())
 
 
-# ---------------------------------------------------------------- рассылка
+# ---------------------------------------------------------------- broadcast
 
 @router.callback_query(F.data == "adm:bcast")
 async def cb_bcast(cb: CallbackQuery, state: FSMContext) -> None:
@@ -214,10 +214,10 @@ async def _root_cats_content() -> tuple:
         prod_cnt = await db.count_products(cat["id"])
         vis = "✅" if cat["is_visible"] else "🚫"
         buttons.append([InlineKeyboardButton(
-            text=f"{vis} {cat['title']} · {sub_cnt}кат {prod_cnt}тов",
+            text=f"{vis} {cat['title']} · {sub_cnt} subcategories · {prod_cnt} products",
             callback_data=f"admcat:{cat['id']}",
         )])
-    buttons.append([InlineKeyboardButton(text="➕ Новая категория", callback_data="admcatnew:0")])
+    buttons.append([InlineKeyboardButton(text="➕ New category", callback_data="admcatnew:0")])
     buttons.append([InlineKeyboardButton(text="◀️ Back to admin panel", callback_data="adm:home")])
     return ("🏷 <b>Categories</b>\n\n"
             "Format: visibility · name · subcategories · products.",
@@ -265,9 +265,9 @@ async def _cat_menu_content(cat_id: int) -> tuple:
         buttons.append([InlineKeyboardButton(text="⬆️ Back to parent", callback_data=f"admcat:{cat['parent_id']}")])
     text = (
         f"🏷 <b>{cat['title']}</b> <code>#{cat_id}</code>\n\n"
-        f"Подкатегорий: <b>{sub_cnt}</b> · Products: <b>{prod_cnt}</b>\n"
+        f"Subcategories: <b>{sub_cnt}</b> · Products: <b>{prod_cnt}</b>\n"
         f"Фото: {'📷 set' if cat['photo_id'] else '— none'}\n"
-        f"Статус: {'✅ visible' if cat['is_visible'] else '🚫 hidden'}"
+        f"Status: {'✅ visible' if cat['is_visible'] else '🚫 hidden'}"
     )
     return text, InlineKeyboardMarkup(inline_keyboard=buttons)
 
@@ -329,8 +329,8 @@ async def cb_cat_sublist(cb: CallbackQuery) -> None:
                                               callback_data=f"admcat:{cat['id']}")])
     buttons.append([InlineKeyboardButton(text="➕ New subcategory",
                                           callback_data=f"admcatnew:{cat_id}")])
-    buttons.append([InlineKeyboardButton(text="⬆️ К category", callback_data=f"admcat:{cat_id}")])
-    await _edit_safe(cb.message, "📂 <b>Подcategory</b>",
+    buttons.append([InlineKeyboardButton(text="⬆️ Back to category", callback_data=f"admcat:{cat_id}")])
+    await _edit_safe(cb.message, "📂 <b>Subcategories</b>",
                      InlineKeyboardMarkup(inline_keyboard=buttons))
 
 
@@ -340,7 +340,7 @@ async def cb_cat_rename(cb: CallbackQuery, state: FSMContext) -> None:
     cat_id = int(cb.data.split(":")[1])
     await state.set_state(AdminStates.cat_edit_title)
     await state.update_data(cat_id=cat_id)
-    await cb.message.answer("Введите новое название category:\n\n❌ /cancel — cancel")
+    await cb.message.answer("Enter the new category name:\n\n❌ /cancel — cancel")
 
 
 @router.message(AdminStates.cat_edit_title)
@@ -376,7 +376,7 @@ async def cb_cat_photo(cb: CallbackQuery, state: FSMContext) -> None:
     await state.set_state(AdminStates.cat_set_photo)
     await state.update_data(cat_id=cat_id)
     await cb.message.answer(
-        f"📷 Отправьте фото для category «<b>{cat['title']}</b>».\n\n"
+        f"📷 Send a photo for category «<b>{cat['title']}</b>».\n\n"
         "Customers will see it in the catalogue.\n"
         "❌ /cancel — cancel"
     )
@@ -389,7 +389,7 @@ async def st_cat_photo(message: Message, state: FSMContext) -> None:
     photo_id = message.photo[-1].file_id
     await db.update_category(cat_id, photo_id=photo_id)
     await state.clear()
-    await message.answer("✅ Фото category обновлено.")
+    await message.answer("✅ Category photo updated.")
     await message.answer_photo(photo_id, caption="👆 This is how the photo looks.")
     text, kb = await _cat_menu_content(cat_id)
     if text:
@@ -432,7 +432,7 @@ async def cb_cat_del(cb: CallbackQuery) -> None:
 
 @router.callback_query(F.data.startswith("admcatdelok:"))
 async def cb_cat_del_ok(cb: CallbackQuery) -> None:
-    await cb.answer("Удаляю...")
+    await cb.answer("Deleting...")
     cat_id = int(cb.data.split(":")[1])
     cat = await db.get_category(cat_id)
     await db.delete_category(cat_id)
@@ -446,7 +446,7 @@ async def cb_cat_del_ok(cb: CallbackQuery) -> None:
         await cb.message.answer(text, reply_markup=kb)
 
 
-# ---------------------------------------------------------------- товары
+# ---------------------------------------------------------------- products
 
 @router.callback_query(F.data.startswith("admprodnew:"))
 async def cb_prod_new(cb: CallbackQuery, state: FSMContext) -> None:
@@ -490,8 +490,8 @@ async def st_prod_price(message: Message, state: FSMContext) -> None:
     await message.answer(
         "Step 4/4 — items for automatic delivery.\n\n"
         "Each stock item is one product unit and one sale.\n"
-        "Отправьте позиции по одной в строке, либо блоками через пустую строку "
-        "(если одна позиция многострочная).\n\n"
+        "Send one item per line, or separate items with a blank line "
+        "(if an item spans multiple lines).\n\n"
         "Example (3 items):\n"
         "<code>login1@mail.com:pass1\nlogin2@mail.com:pass2\nlogin3@mail.com:pass3</code>"
     )
@@ -514,7 +514,7 @@ async def st_prod_items(message: Message, state: FSMContext) -> None:
     added = await db.add_product_items(product_id, contents)
     await state.clear()
     await message.answer(
-        f"✅ Товар «<b>{data['new_title']}</b>» created!\n\n"
+        f"✅ Product “<b>{data['new_title']}</b>” created!\n\n"
         f"📦 Stock items: <b>{added}</b>\n"
         f"💵 Price: <code>{data['new_price']:.2f} ₽</code>",
         reply_markup=admin_kb(),
@@ -522,7 +522,7 @@ async def st_prod_items(message: Message, state: FSMContext) -> None:
 
 
 def _split_items(raw: str) -> list[str]:
-    """Блоки, разделённые пустой строкой; если блок один — считаем строками."""
+    """Blocks are separated by a blank line; if there is only one block, each line is treated as a separate item."""
     blocks = [b.strip() for b in raw.split("\n\n") if b.strip()]
     if len(blocks) > 1:
         return blocks
@@ -546,7 +546,7 @@ async def cb_prod_list(cb: CallbackQuery) -> None:
             text=f"{vis} {p['title']} · {stock} items · {p['price']:.2f}",
             callback_data=f"admprod:{p['id']}",
         )])
-    buttons.append([InlineKeyboardButton(text="⬆️ К category", callback_data=f"admcat:{cat_id}")])
+    buttons.append([InlineKeyboardButton(text="⬆️ Back to category", callback_data=f"admcat:{cat_id}")])
     await _edit_safe(cb.message, "📦 <b>Products</b> (visibility · stock · price)",
                      InlineKeyboardMarkup(inline_keyboard=buttons))
 
@@ -575,16 +575,16 @@ async def _prod_menu_content(product_id: int) -> tuple:
         photo_row,
         [InlineKeyboardButton(text=f"➕ Add stock items (in stock {stock})",
                               callback_data=f"admprod:additems:{product_id}")],
-        [InlineKeyboardButton(text="🗑 Delete товар", callback_data=f"admprod:del:{product_id}")],
-        [InlineKeyboardButton(text="⬆️ К category", callback_data=f"admcat:{product['category_id']}")],
+        [InlineKeyboardButton(text="🗑 Delete product", callback_data=f"admprod:del:{product_id}")],
+        [InlineKeyboardButton(text="⬆️ Back to category", callback_data=f"admcat:{product['category_id']}")],
     ]
     text = (
         f"📦 <b>{product['title']}</b> <code>#{product_id}</code>\n\n"
         f"📝 {product['description'] or '—'}\n\n"
         f"💵 Price: <code>{product['price']:.2f} ₽</code>\n"
-        f"📦 В наличии: <b>{stock}</b> (total added: <b>{items_total}</b>)\n"
+        f"📦 In stock: <b>{stock}</b> (total added: <b>{items_total}</b>)\n"
         f"Фото: {'📷 set' if product['photo_id'] else '— none'}\n"
-        f"Статус: {'✅ visible' if product['is_visible'] else '🚫 hidden'}"
+        f"Status: {'✅ visible' if product['is_visible'] else '🚫 hidden'}"
     )
     return text, InlineKeyboardMarkup(inline_keyboard=buttons)
 
@@ -650,7 +650,7 @@ async def cb_prod_manage(cb: CallbackQuery, state: FSMContext) -> None:
         await state.set_state(AdminStates.prod_set_photo)
         await state.update_data(prod_id=product_id)
         await cb.message.answer(
-            f"📷 Отправьте фото для товара «<b>{product['title']}</b>».\n\n"
+            f"📷 Send a photo for product «<b>{product['title']}</b>».\n\n"
             "Customers will see it in the catalogue.\n"
             "❌ /cancel — cancel"
         )
@@ -687,7 +687,7 @@ async def st_prod_photo(message: Message, state: FSMContext) -> None:
     photo_id = message.photo[-1].file_id
     await db.update_product(product_id, photo_id=photo_id)
     await state.clear()
-    await message.answer("✅ Фото товара обновлено.")
+    await message.answer("✅ Product photo updated.")
     await message.answer_photo(photo_id, caption="👆 This is how the photo looks.")
     text, kb = await _prod_menu_content(product_id)
     if text:
@@ -743,7 +743,7 @@ async def st_prod_add_items(message: Message, state: FSMContext) -> None:
     )
 
 
-# ---------------------------------------------------------------- пользователи / баланс
+# ---------------------------------------------------------------- users / balances
 
 @router.callback_query(F.data == "adm:users")
 async def cb_users(cb: CallbackQuery, state: FSMContext) -> None:
@@ -775,7 +775,7 @@ async def st_find_user(message: Message, state: FSMContext) -> None:
         "👤 <b>User</b>\n\n"
         f"🆔 <code>{user['user_id']}</code> · @{user['username'] or '—'} · {user['full_name']}\n"
         f"💰 Balance: <code>{user['balance']:.2f} ₽</code>\n"
-        f"🛒 Purchases: <b>{user['purchases_cnt']}</b> на <code>{user['total_spent']:.2f}</code>\n"
+        f"🛒 Purchases: <b>{user['purchases_cnt']}</b> totalling <code>{user['total_spent']:.2f}</code>\n"
         f"⭐️ Status: {'🚫 banned' if user['banned'] else '✅ active'}\n\n"
         "Enter a balance adjustment (10 = +10, -5 = −5), or use the buttons:",
         reply_markup=InlineKeyboardMarkup(inline_keyboard=[
