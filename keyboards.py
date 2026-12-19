@@ -22,16 +22,16 @@ def main_menu_kb(is_admin: bool) -> ReplyKeyboardMarkup:
     return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True)
 
 
-# ---------------------------------------------------------------- каталог
+# ---------------------------------------------------------------- catalogue
 
 CAT_CAP = 40  # maximum subcategories per screen
 
 
 async def build_catalog(parent_id: Optional[int], prod_page: int = 0) -> tuple:
-    """Собирает экран каталога для категории (или корня).
+    """Builds a catalogue screen for a category (or the root).
 
-    Возвращает (text, keyboard | None, photo_id | None).
-    None, None, None — если внутри пусто. photo_id — фото категории, если задано.
+    Returns (text, keyboard | None, photo_id | None).
+    None, None, None if the category is empty. photo_id is the category photo, if one is set.
     """
     cats = await db.child_categories(parent_id)
     prods = await db.products_in(parent_id) if parent_id is not None else []
@@ -54,7 +54,7 @@ async def build_catalog(parent_id: Optional[int], prod_page: int = 0) -> tuple:
         for p in chunk:
             stock = stock_map.get(p["id"], 0)
             rows.append([InlineKeyboardButton(
-                text=f"📦 {p['title']} · {stock} шт",
+                text=f"📦 {p['title']} · {stock} items",
                 callback_data=f"prod:{p['id']}",
             )])
         if total_pages > 1:
@@ -104,7 +104,7 @@ def confirm_buy_kb(product_id: int) -> InlineKeyboardMarkup:
     ])
 
 
-# ---------------------------------------------------------------- профиль
+# ---------------------------------------------------------------- profile
 
 def currency_kb(current: str) -> InlineKeyboardMarkup:
     buttons = []
@@ -114,7 +114,7 @@ def currency_kb(current: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
 
-# ---------------------------------------------------------------- пополнение
+# ---------------------------------------------------------------- top-up
 
 def deposit_provider_kb() -> InlineKeyboardMarkup:
     from payments import available_providers
