@@ -193,7 +193,7 @@ async def cb_bcast_go(cb: CallbackQuery, state: FSMContext) -> None:
         except Exception as e:
             failed += 1
             log.debug("broadcast to %s failed: %s", uid, e)
-        await asyncio.sleep(0.04)  # ~25 сообщений/сек (оптимизировано)
+        await asyncio.sleep(0.04)  # ~25 messages per second (optimized)
 
     await cb.bot.send_message(
         cb.from_user.id,
@@ -603,7 +603,7 @@ async def cb_prod_manage(cb: CallbackQuery, state: FSMContext) -> None:
     await cb.answer()
     parts = cb.data.split(":")
     if parts[0] == "admprodmenu" or len(parts) == 2:
-        # admprodmenu:{id} или вход из списка products admprod:{id}
+        # admprodmenu:{id} or entry from the product list admprod:{id}
         action: str = "menu"
         product_id = int(parts[-1])
     else:
