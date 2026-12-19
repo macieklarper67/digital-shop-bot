@@ -1,14 +1,14 @@
-"""Слой доступа к данным (SQLite через aiosqlite).
+"""Data access layer (SQLite via aiosqlite).
 
-Таблицы:
-- users            — покупатели: баланс, статистика покупок
-- categories       — дерево категорий (parent_id = NULL для корневых; photo_id — фото в каталоге)
-- products         — товары, привязаны к категории (photo_id — фото в каталоге)
-- product_items    — «единицы» товара: данные для автовыдачи (по одной на покупку)
-- purchases        — история покупок (что и кому выдано)
-- deposits         — платежи/инвойсы CryptoBot и XRocket
-- settings         — key/value настройки (напр. уведомления админам о покупках)
-- broadcast_state  — состояние рассылки (для прогресса и возобновления)
+Tables:
+- users            — customers: balances and purchase statistics
+- categories       — category tree (parent_id = NULL for root categories; photo_id stores the catalogue photo)
+- products         — products assigned to a category (photo_id stores the catalogue photo)
+- product_items    — product units: data delivered automatically (one per purchase)
+- purchases        — purchase history (what was delivered and to whom)
+- deposits         — CryptoBot and XRocket payments/invoices
+- settings         — key/value settings (e.g. admin purchase notifications)
+- broadcast_state  — broadcast state (for progress tracking and resuming)
 """
 import datetime as dt
 import json
@@ -77,9 +77,9 @@ CREATE TABLE IF NOT EXISTS deposits (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id    INTEGER NOT NULL REFERENCES users(user_id),
     provider   TEXT NOT NULL,             -- cryptobot | xrocket
-    invoice_id TEXT NOT NULL,             -- id инвойса у провайдера
-    amount     REAL NOT NULL,             -- сумма в CURRENCY
-    credit     REAL NOT NULL,             -- сколько зачислится на баланс
+    invoice_id TEXT NOT NULL,             -- provider invoice ID
+    amount     REAL NOT NULL,             -- amount in CURRENCY
+    credit     REAL NOT NULL,             -- amount to credit to the balance
     status     TEXT NOT NULL DEFAULT 'pending',  -- pending | paid | expired | canceled
     created_at TEXT NOT NULL,
     paid_at    TEXT
@@ -116,13 +116,13 @@ async def init_db() -> None:
     global _db
     _db = await aiosqlite.connect(config.DB_PATH)
     _db.row_factory = aiosqlite.Row
-    # Оптимизация SQLite для производительности
+    # SQLite performance optimizations
     await _db.execute("PRAGMA journal_mode=WAL")
     await _db.execute("PRAGMA synchronous=NORMAL")
     await _db.execute("PRAGMA cache_size=-64000")  # 64MB cache
     await _db.execute("PRAGMA temp_store=MEMORY")
     await _db.executescript(SCHEMA)
-    # миграции для существующих баз
+    # Migrations for existing databases
     await _migrate()
     await _db.commit()
 
@@ -152,7 +152,7 @@ def now() -> str:
 
 
 def _conn() -> aiosqlite.Connection:
-    assert _db is not None, "База не инициализирована: сначала init_db()"
+    assert _db is not None, "Database is not initialized: call init_db() first"
     return _db
 
 
@@ -332,9 +332,9 @@ async def product_stock(product_id: int) -> int:
 
 
 async def products_stock_map(category_id: Optional[int] = None) -> dict[int, int]:
-    """Остатки всех товаров сразу (одним запросом): {product_id: stock}.
+    """Stock counts for all products in one query: {product_id: stock}.
 
-    category_id=None — по всем товарам; иначе — только внутри категории.
+    category_id=None returns all products; otherwise only products in the category.
     """
     q = ("SELECT p.id AS pid, COUNT(i.id) AS stock FROM products p "
          "LEFT JOIN product_items i ON i.product_id = p.id AND i.sold_at IS NULL")
@@ -348,7 +348,7 @@ async def products_stock_map(category_id: Optional[int] = None) -> dict[int, int
 
 
 async def add_product_items(product_id: int, contents: list[str]) -> int:
-    """Добавляет позиции для автовыдачи (каждая строка/блок = 1 позиция). Возвращает число добавленных."""
+    """Adds stock items for automatic delivery (each line/block is one item). Returns the number added."""
     await _conn().executemany(
         "INSERT INTO product_items (product_id, content) VALUES (?, ?)",
         [(product_id, c) for c in contents],
@@ -370,12 +370,12 @@ async def delete_product_item(item_id: int) -> None:
     await _conn().commit()
 
 
-# ---------------------------------------------------------------- purchase (автовыдача)
+# ---------------------------------------------------------------- purchase (automatic delivery)
 
 async def buy_product(user_id: int, product_id: int) -> dict:
-    """Атомарная покупка: списывает баланс и «продаёт» одну свободную позицию.
+    """Atomic purchase: debits the balance and sells one available stock item.
 
-    Возвращает {"ok": True, ...} или {"ok": False, "error": ...}.
+    Returns {"ok": True, ...} or {"ok": False, "error": ...}.
     """
     conn = _conn()
     await conn.execute("BEGIN IMMEDIATE")
@@ -468,7 +468,7 @@ async def get_deposit_by_invoice(invoice_id: str) -> Optional[dict]:
 
 
 async def mark_deposit_paid(deposit_id: int) -> bool:
-    """Помечает депозит оплаченным (только один раз) и зачисляет баланс. True — если зачислили сейчас."""
+    """Marks a deposit as paid (only once) and credits the balance. True means it was credited now."""
     conn = _conn()
     await conn.execute("BEGIN IMMEDIATE")
     try:
