@@ -34,10 +34,10 @@ async def _usd() -> float:
 
 async def _show_screen(message: Message, photo_id: Optional[str], text: str,
                        markup) -> None:
-    """Показывает экран каталога: с фото — как фото с подписью, без — текстом.
+    """Displays a catalogue screen: as a photo with a caption when a photo is set, otherwise as text.
 
-    Фото→фото редактируется edit_media, текст→текст — edit_text.
-    Переход текст↔фото отредактировать нельзя — удаляем и шлём заново.
+    Photo-to-photo transitions use edit_media; text-to-text transitions use edit_text.
+    Text/photo transitions cannot be edited, so the old message is deleted and a new one is sent.
     """
     is_media = getattr(message, "photo", None) is not None
     if photo_id and is_media:
@@ -76,7 +76,7 @@ async def show_main_menu(message: Message) -> None:
     )
 
 
-# ---------------------------------------------------------------- /start и меню
+# ---------------------------------------------------------------- /start and menu
 
 @router.message(CommandStart())
 async def cmd_start(message: Message, state: FSMContext) -> None:
@@ -161,13 +161,13 @@ async def btn_support(message: Message) -> None:
     if config.SUPPORT_URL:
         from aiogram.types import InlineKeyboardButton
         await message.answer(
-            "💬 <b>Поддержка</b>\n\n✉️ If you have a problem, send us a message:",
+            "💬 <b>Support</b>\n\n✉️ If you have a problem, send us a message:",
             reply_markup=InlineKeyboardMarkup(inline_keyboard=[
                 [InlineKeyboardButton(text="📨 Contact support", url=config.SUPPORT_URL)]
             ]),
         )
     else:
-        await message.answer("💬 Support временно недоступна.")
+        await message.answer("💬 Support is temporarily unavailable.")
 
 
 @router.message(F.text == "⚙️ Admin panel")
@@ -176,7 +176,7 @@ async def btn_admin(message: Message) -> None:
     await admin.cmd_admin(message)
 
 
-# ---------------------------------------------------------------- каталог: колбэки
+# ---------------------------------------------------------------- catalogue callbacks
 
 @router.callback_query(F.data == "menu:catalog")
 async def cb_catalog(cb: CallbackQuery, state: FSMContext) -> None:
@@ -236,7 +236,7 @@ async def cb_products_page(cb: CallbackQuery, state: FSMContext) -> None:
     await _show_screen(cb.message, photo_id, text, markup)
 
 
-# ---------------------------------------------------------------- товары
+# ---------------------------------------------------------------- products
 
 @router.callback_query(F.data.startswith("prod:"))
 async def cb_product(cb: CallbackQuery, state: FSMContext) -> None:
@@ -445,15 +445,15 @@ async def cb_deposit_check(cb: CallbackQuery, state: FSMContext) -> None:
         else:
             await cb.message.answer(
                 f"ℹ️ This invoice has already been credited.\n"
-                f"💰 Баланс: <code>{rates.fmt_pair(float(user['balance']), cur, usd)}</code>"
+                f"💰 Balance: <code>{rates.fmt_pair(float(user['balance']), cur, usd)}</code>"
             )
     elif inv and inv.get("status") == "expired":
         await db.mark_deposit_status(deposit["id"], "expired")
         await cb.message.answer("⌛️ This invoice has expired. Create a new one in the “💳 Top up” section.")
     else:
         await cb.message.answer(
-            "⏳ Оплата пока не поступила. Баланс зачислится автоматически — "
-            "можете проверить позже."
+            "⏳ Payment has not arrived yet. Your balance will be credited automatically — "
+            "you can check again later."
         )
 
 
