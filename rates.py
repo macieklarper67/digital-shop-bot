@@ -1,17 +1,17 @@
 """Exchange rates and currency formatting.
 
-Shop balances and prices are stored in Russian rubles (RUB). Invoices are issued in USDT.
+Shop balances and prices are stored in RUB. Invoices are issued in USDT.
 
-Sources for the RUB-per-USDT exchange rate (in priority order, cached for 30 minutes):
-1. CryptoBot getExchangeRates — the payment provider's own rate used to value USDT
-   (free, no token required)
-2. Binance ticker USDTRUB (last price) — market price
-   (the spot pair is illiquid and may be overpriced, hence its second-place priority)
-3. open.er-api.com (USD→RUB, обновление раз в сутки) — approximate fallback
-4. USD_RATE из .env .env fallback if the network is completely unavailable
+Sources for the RUB-per-USDT exchange rate (priority order, cached for 30 minutes):
+1. CryptoBot getExchangeRates — the payment provider's own USDT valuation rate
+   (free, requires an application token).
+2. Binance USDTRUB ticker (last price) — market price
+   (the spot pair is illiquid and may be overpriced, hence its second-place priority).
+3. open.er-api.com (USD to RUB, updated daily) — approximate fallback.
+4. USD_RATE from .env — fallback if the network is completely unavailable.
 
-RATE_MODE=manual — always use USD_RATE from .env.
-The cache is shared, so changing the rate source will not cause inconsistent values in the bot.
+RATE_MODE=manual always uses USD_RATE from .env.
+The cache is shared, so changing the rate source will not cause inconsistent values.
 """
 import asyncio
 import logging
@@ -130,7 +130,7 @@ async def get_usd_rate() -> float:
 
     log.warning("Could not retrieve the exchange rate (all sources failed)")
     if _cached_rate is not None:
-        return _cached_rate  # устаревший кэш лучше константы
+        return _cached_rate  # a stale cached rate is better than a fixed constant
     return config.USD_RATE
 
 
