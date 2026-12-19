@@ -31,7 +31,7 @@ async def get_invoice_safe(provider: str, invoice_id: str):
     try:
         return await get_invoice(provider, invoice_id)
     except Exception as e:
-        log.warning("get_invoice(%s) упал: %s", invoice_id, e)
+        log.warning("get_invoice(%s) failed: %s", invoice_id, e)
         return None
 
 
@@ -46,9 +46,9 @@ async def _credit_deposit(bot: Bot, dep: dict) -> None:
     try:
         await bot.send_message(
             dep["user_id"],
-            f"✅ Оплата получена! Баланс пополнен на "
+            f"✅ Payment received! Balance topped up by "
             f"<code>{dep['credit']:.0f} ₽</code>.\n"
-            f"💰 Текущий баланс: <code>{rates.fmt(float(user_row['balance']), cur, usd)}</code>",
+            f"💰 Current balance: <code>{rates.fmt(float(user_row['balance']), cur, usd)}</code>",
         )
     except Exception as e:
         log.info("Could not notify %s: %s", dep["user_id"], e)
@@ -56,7 +56,7 @@ async def _credit_deposit(bot: Bot, dep: dict) -> None:
         try:
             await bot.send_message(
                 admin_id,
-                f"💰 <b>Автозачисление</b> ({provider_label(dep['provider'])})\n"
+                f"💰 <b>Automatic credit</b> ({provider_label(dep['provider'])})\n"
                 f"👤 <code>{dep['user_id']}</code>\n"
                 f"💵 +{dep['credit']:.0f} ₽",
             )
