@@ -1,6 +1,6 @@
-"""Общий aiohttp-сеанс: создаётся лениво, закрывается при остановке бота.
+"""Shared aiohttp session: created lazily and closed when the bot stops.
 
-Один сеанс на всё приложение вместо нового ClientSession на каждый запрос.
+One session for the entire application instead of a new ClientSession for every request.
 """
 from typing import Optional
 
