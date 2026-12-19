@@ -1,17 +1,17 @@
-"""Курсы валют и форматирование денег.
+"""Exchange rates and currency formatting.
 
-Баланс и цены магазина хранятся в рублях (₽). Счета выставляются в USDT.
+Shop balances and prices are stored in Russian rubles (RUB). Invoices are issued in USDT.
 
-Источник курса ₽ за 1 USDT (по порядку приоритета, с кэшем на 30 минут):
-1. CryptoBot getExchangeRates — курс самой платёжки, по которому она
-   оценивает USDT (бесплатно, без токена)
-2. Binance ticker USDTRUB (last price) — рыночная цена
-   (спотовая пара неликвидна, курс может быть завышен — потому №2)
-3. open.er-api.com (USD→RUB, обновление раз в сутки) — примерный фолбэк
-4. USD_RATE из .env — резерв при полной недоступности сети
+Sources for the RUB-per-USDT exchange rate (in priority order, cached for 30 minutes):
+1. CryptoBot getExchangeRates — the payment provider's own rate used to value USDT
+   (free, no token required)
+2. Binance ticker USDTRUB (last price) — market price
+   (the spot pair is illiquid and may be overpriced, hence its second-place priority)
+3. open.er-api.com (USD→RUB, обновление раз в сутки) — approximate fallback
+4. USD_RATE из .env .env fallback if the network is completely unavailable
 
-RATE_MODE=manual — всегда USD_RATE из .env.
-Кэш общий, поэтому при смене источника расхождений в боте не будет.
+RATE_MODE=manual — always use USD_RATE from .env.
+The cache is shared, so changing the rate source will not cause inconsistent values in the bot.
 """
 import asyncio
 import logging
@@ -28,14 +28,14 @@ log = logging.getLogger("rates")
 CRYPTOBOT_RATES_URL = "https://pay.crypt.bot/api/getExchangeRates"
 BINANCE_URL = "https://api.binance.com/api/v3/ticker/price?symbol=USDTRUB"
 ER_API_URL = "https://open.er-api.com/v6/latest/USD"
-CACHE_TTL = 1800  # секунд (30 минут)
+CACHE_TTL = 1800  # seconds (30 minutes)
 
 _cached_rate: Optional[float] = None
 _cached_ts: float = 0.0
 _cached_src: str = ""
 
 SYMBOLS = {"RUB": "₽", "USD": "$"}
-CURRENCY_NAMES = {"RUB": "Рубли (₽)", "USD": "Доллары ($)"}
+CURRENCY_NAMES = {"RUB": "Russian rubles (₽)", "USD": "US dollars ($)"}
 
 
 async def _fetch_json(url: str, headers: dict | None = None) -> Optional[dict]:
@@ -43,16 +43,16 @@ async def _fetch_json(url: str, headers: dict | None = None) -> Optional[dict]:
     try:
         async with session.get(url, headers=headers or {}) as resp:
             if resp.status != 200:
-                log.warning("%s ответил HTTP %s", url, resp.status)
+                log.warning("%s returned HTTP %s", url, resp.status)
                 return None
             return await resp.json(content_type=None)
     except (aiohttp.ClientError, asyncio.TimeoutError) as e:
-        log.warning("%s недоступен: %s", url, type(e).__name__)
+        log.warning("%s is unavailable: %s", url, type(e).__name__)
         return None
 
 
 async def _rate_from_cryptobot() -> Optional[float]:
-    """Курс USDT→RUB из самого CryptoBot (требует API-токен приложения)."""
+    """USDT-to-RUB rate from CryptoBot itself (requires an app API token)."""
     if not config.CRYPTOBOT_TOKEN:
         return None
     try:
@@ -116,7 +116,7 @@ async def get_usd_rate() -> float:
         try:
             rate = await fetcher()
         except Exception as e:
-            log.warning("Источник %s упал: %s", name, e)
+            log.warning("Rate source %s failed: %s", name, e)
             rate = None
         if rate is not None and rate > 0:
             src = name
@@ -128,26 +128,26 @@ async def get_usd_rate() -> float:
         _cached_src = src
         return rate
 
-    log.warning("Курс не получен (провалились все источники)")
+    log.warning("Could not retrieve the exchange rate (all sources failed)")
     if _cached_rate is not None:
         return _cached_rate  # устаревший кэш лучше константы
     return config.USD_RATE
 
 
 def rate_source() -> str:
-    """Имя источника последнего успешного запроса (для диагностики)."""
+    """Name of the last successful rate source (for diagnostics)."""
     return _cached_src or "manual"
 
 
 def fmt(amount_rub: float, currency: str, usd_rate: float) -> str:
-    """Форматирует сумму (хранится в ₽) в выбранной валюте отображения."""
+    """Formats an amount (stored in RUB) in the selected display currency."""
     if currency == "USD" and usd_rate > 0:
         return f"{amount_rub / usd_rate:.2f} $"
     return f"{amount_rub:.2f} ₽"
 
 
 def fmt_pair(amount_rub: float, currency: str, usd_rate: float) -> str:
-    """Основная валюта + эквивалент: «100.00 ₽ (≈1.08 $)»."""
+    """Primary currency plus equivalent: “100.00 RUB (≈1.08 USD)”."""
     if currency == "USD" and usd_rate > 0:
         return f"{amount_rub / usd_rate:.2f} $ (≈{amount_rub:.2f} ₽)"
     if usd_rate > 0:
