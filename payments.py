@@ -11,13 +11,13 @@ Unified interface:
 CryptoBot Crypto Pay API:
     POST https://pay.crypt.bot/api/createInvoice
     GET  https://pay.crypt.bot/api/getInvoices?invoice_ids=...
-    Заголовок: Crypto-Pay-API-Token
+    Header: Crypto-Pay-API-Token
     Statuses: active / paid / expired
 
 XRocket Crypto API:
     POST https://api.xrocket.pro/crypto/v1/invoices
     GET  https://api.xrocket.pro/crypto/v1/invoices/{id}
-    Заголовок: API-KEY
+    Header: API-KEY
     Statuses: active / paid / expired
 """
 import asyncio
