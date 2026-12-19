@@ -1,4 +1,4 @@
-"""Пользовательские сценарии: меню, каталог, покупка, профиль, история, пополнение."""
+"""User flows: menu, catalogue, purchases, profile, history, and top-ups."""
 import logging
 from contextlib import suppress
 from typing import Optional
@@ -66,7 +66,7 @@ async def show_main_menu(message: Message) -> None:
         await db.upsert_user(u.id, u.username or "", u.full_name)
         user = await db.get_user(u.id)
     if user["banned"]:
-        await message.answer("⛔️ Вы заблокированы в этом магазине.")
+        await message.answer("⛔️ You are blocked from this shop.")
         return
     usd = await _usd()
     await message.answer(
@@ -84,19 +84,19 @@ async def cmd_start(message: Message, state: FSMContext) -> None:
     await show_main_menu(message)
 
 
-@router.message(F.text == "◀️ Назад")
-@router.message(F.text == "🏠 Главное меню")
+@router.message(F.text == "◀️ Back")
+@router.message(F.text == "🏠 Main menu")
 async def btn_back(message: Message, state: FSMContext) -> None:
     await state.clear()
     await show_main_menu(message)
 
 
-@router.message(F.text == "🛍 Каталог")
+@router.message(F.text == "🛍 Catalog")
 async def btn_catalog(message: Message, state: FSMContext) -> None:
     await state.clear()
     text, markup, photo_id = await kb.build_catalog(None)
     if markup is None:
-        await message.answer("😔 Каталог пуст. Загляните позже!")
+        await message.answer("😔 The catalogue is empty. Please check back later!")
         return
     if photo_id:
         await message.answer_photo(photo_id, caption=text[:1024], reply_markup=markup)
@@ -104,7 +104,7 @@ async def btn_catalog(message: Message, state: FSMContext) -> None:
         await message.answer(text, reply_markup=markup)
 
 
-@router.message(F.text == "👤 Профиль")
+@router.message(F.text == "👤 Profile")
 async def btn_profile(message: Message) -> None:
     user = await db.get_user(message.from_user.id)
     if not user:
@@ -122,7 +122,7 @@ async def cb_set_currency(cb: CallbackQuery) -> None:
     await cb.answer()
     code = cb.data.split(":")[1]
     if code not in rates.CURRENCY_NAMES:
-        await cb.answer("Неизвестная валюта", show_alert=True)
+        await cb.answer("Unknown currency", show_alert=True)
         return
     user = await db.get_user(cb.from_user.id)
     if not user:
@@ -137,16 +137,16 @@ async def cb_set_currency(cb: CallbackQuery) -> None:
         )
 
 
-@router.message(F.text == "📋 История")
+@router.message(F.text == "📋 Purchase history")
 async def btn_history(message: Message) -> None:
     user = await db.get_user(message.from_user.id)
     cur = user["currency"] if user else "RUB"
     usd = await _usd()
     purchases = await db.user_purchases(message.from_user.id, limit=10)
     if not purchases:
-        await message.answer("📋 Пока нет покупок. Загляните в каталог «🛍»!")
+        await message.answer("📋 You have no purchases yet. Browse the catalogue!")
         return
-    lines = ["📋 <b>Последние покупки</b>\n"]
+    lines = ["📋 <b>Recent purchases</b>\n"]
     for p in purchases:
         lines.append(
             f"• <b>{p['product_title']}</b> — <code>{rates.fmt(float(p['price']), cur, usd)}</code>\n"
@@ -156,21 +156,21 @@ async def btn_history(message: Message) -> None:
     await message.answer("\n".join(lines))
 
 
-@router.message(F.text == "💬 Поддержка")
+@router.message(F.text == "💬 Support")
 async def btn_support(message: Message) -> None:
     if config.SUPPORT_URL:
         from aiogram.types import InlineKeyboardButton
         await message.answer(
-            "💬 <b>Поддержка</b>\n\n✉️ Если возникла проблема — напишите нам:",
+            "💬 <b>Поддержка</b>\n\n✉️ If you have a problem, send us a message:",
             reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-                [InlineKeyboardButton(text="📨 Написать в поддержку", url=config.SUPPORT_URL)]
+                [InlineKeyboardButton(text="📨 Contact support", url=config.SUPPORT_URL)]
             ]),
         )
     else:
-        await message.answer("💬 Поддержка временно недоступна.")
+        await message.answer("💬 Support временно недоступна.")
 
 
-@router.message(F.text == "⚙️ Админка")
+@router.message(F.text == "⚙️ Admin panel")
 async def btn_admin(message: Message) -> None:
     from handlers import admin
     await admin.cmd_admin(message)
@@ -183,7 +183,7 @@ async def cb_catalog(cb: CallbackQuery, state: FSMContext) -> None:
     await cb.answer()
     text, markup, photo_id = await kb.build_catalog(None)
     if markup is None:
-        await cb.answer("Каталог пуст", show_alert=True)
+        await cb.answer("The catalogue is empty", show_alert=True)
         return
     await _show_screen(cb.message, photo_id, text, markup)
 
@@ -214,11 +214,11 @@ async def cb_category(cb: CallbackQuery, state: FSMContext) -> None:
     cat_id = int(cb.data.split(":")[1])
     cat = await db.get_category(cat_id)
     if not cat or not cat["is_visible"]:
-        await cb.answer("Категория не найдена", show_alert=True)
+        await cb.answer("Category not found", show_alert=True)
         return
     text, markup, photo_id = await kb.build_catalog(cat_id)
     if markup is None:
-        await cb.answer("Категория пуста", show_alert=True)
+        await cb.answer("This category is empty", show_alert=True)
         return
     await _show_screen(cb.message, photo_id, text, markup)
 
@@ -231,7 +231,7 @@ async def cb_products_page(cb: CallbackQuery, state: FSMContext) -> None:
     page = int(parts[2])
     text, markup, photo_id = await kb.build_catalog(cat_id, prod_page=page)
     if markup is None:
-        await cb.answer("Пусто", show_alert=True)
+        await cb.answer("Empty", show_alert=True)
         return
     await _show_screen(cb.message, photo_id, text, markup)
 
@@ -244,7 +244,7 @@ async def cb_product(cb: CallbackQuery, state: FSMContext) -> None:
     product_id = int(cb.data.split(":")[1])
     product = await db.get_product(product_id)
     if not product or not product["is_visible"]:
-        await cb.answer("Товар не найден", show_alert=True)
+        await cb.answer("Product not found", show_alert=True)
         return
     stock = await db.product_stock(product_id)
     user = await db.get_user(cb.from_user.id)
@@ -264,11 +264,11 @@ async def cb_buy(cb: CallbackQuery) -> None:
     product_id = int(cb.data.split(":")[1])
     product = await db.get_product(product_id)
     if not product:
-        await cb.answer("Товар не найден", show_alert=True)
+        await cb.answer("Product not found", show_alert=True)
         return
     stock = await db.product_stock(product_id)
     if stock < 1:
-        await cb.answer("Нет в наличии", show_alert=True)
+        await cb.answer("Out of stock", show_alert=True)
         return
     user = await db.get_user(cb.from_user.id)
     balance = float(user["balance"]) if user else 0.0
@@ -280,18 +280,18 @@ async def cb_buy(cb: CallbackQuery) -> None:
         )
         return
     await cb.message.answer(
-        f"🛒 <b>Подтверждение покупки</b>\n\n"
-        f"📦 Товар: <b>{product['title']}</b>\n"
-        f"💵 Цена: <code>{rates.fmt_pair(float(product['price']), cur, usd)}</code>\n"
-        f"💰 Ваш баланс: <code>{rates.fmt_pair(balance, cur, usd)}</code>\n\n"
-        f"После покупки останется: <code>{rates.fmt_pair(balance - float(product['price']), cur, usd)}</code>",
+        f"🛒 <b>Confirm purchase</b>\n\n"
+        f"📦 Product: <b>{product['title']}</b>\n"
+        f"💵 Price: <code>{rates.fmt_pair(float(product['price']), cur, usd)}</code>\n"
+        f"💰 Your balance: <code>{rates.fmt_pair(balance, cur, usd)}</code>\n\n"
+        f"Balance after purchase: <code>{rates.fmt_pair(balance - float(product['price']), cur, usd)}</code>",
         reply_markup=kb.confirm_buy_kb(product_id),
     )
 
 
 @router.callback_query(F.data.startswith("buyok:"))
 async def cb_buy_ok(cb: CallbackQuery) -> None:
-    await cb.answer("Оформляем...")
+    await cb.answer("Processing your purchase...")
     product_id = int(cb.data.split(":")[1])
     result = await db.buy_product(cb.from_user.id, product_id)
     user = await db.get_user(cb.from_user.id)
@@ -304,7 +304,7 @@ async def cb_buy_ok(cb: CallbackQuery) -> None:
         elif err == "out_of_stock":
             await cb.message.answer(texts.no_items())
         else:
-            await cb.message.answer("❌ Не удалось оформить покупку. Попробуйте позже.")
+            await cb.message.answer("❌ Could not complete the purchase. Please try again later.")
         return
     await cb.message.edit_text(
         texts.purchase_success(result["content"], result["title"],
@@ -314,7 +314,7 @@ async def cb_buy_ok(cb: CallbackQuery) -> None:
         with suppress(Exception):
             await cb.bot.send_message(
                 admin_id,
-                f"🛒 <b>Новая покупка</b>\n\n"
+                f"🛒 <b>New purchase</b>\n\n"
                 f"👤 {cb.from_user.full_name} (@{cb.from_user.username or '—'}) "
                 f"<code>{cb.from_user.id}</code>\n"
                 f"📦 {result['title']} — <code>{rates.fmt(float(result['price']), 'RUB', usd)}</code>",
@@ -323,7 +323,7 @@ async def cb_buy_ok(cb: CallbackQuery) -> None:
 
 # ---------------------------------------------------------------- пополнение
 
-@router.message(F.text == "💳 Пополнить")
+@router.message(F.text == "💳 Top up")
 async def btn_deposit(message: Message, state: FSMContext) -> None:
     await state.clear()
     if not available_providers():
@@ -331,7 +331,7 @@ async def btn_deposit(message: Message, state: FSMContext) -> None:
         return
     usd = await _usd()
     await message.answer(
-        texts.deposit_text() + f"\n\n💱 Текущий курс: <code>1 USDT = {usd:.2f} ₽</code>",
+        texts.deposit_text() + f"\n\n💱 Current exchange rate: <code>1 USDT = {usd:.2f} ₽</code>",
         reply_markup=kb.deposit_provider_kb(),
     )
 
@@ -343,9 +343,9 @@ async def cb_deposit_provider(cb: CallbackQuery, state: FSMContext) -> None:
     await state.set_state(UserStates.deposit_amount)
     await state.update_data(dep_provider=provider, dep_amount=None)
     await cb.message.answer(
-        f"Выбрана система: <b>{provider_label(provider)}</b>\n\n"
-        f"💵 Введите сумму пополнения в рублях "
-        f"(минимум {config.MIN_DEPOSIT:.0f} ₽):",
+        f"Selected payment provider: <b>{provider_label(provider)}</b>\n\n"
+        f"💵 Enter the top-up amount in RUB "
+        f"(minimum {config.MIN_DEPOSIT:.0f} ₽):",
         reply_markup=kb.deposit_amount_kb(),
     )
 
@@ -358,7 +358,7 @@ async def cb_deposit_quick(cb: CallbackQuery, state: FSMContext) -> None:
     provider = data.get("dep_provider")
     if not provider:
         await cb.message.answer(
-            "Сначала выберите платёжную систему:",
+            "Please choose a payment provider first:",
             reply_markup=kb.deposit_provider_kb(),
         )
         return
@@ -370,26 +370,26 @@ async def _create_and_show_invoice(message: Message, user_id: int, provider: str
                                     amount_rub: float) -> None:
     if amount_rub < config.MIN_DEPOSIT:
         await message.answer(
-            f"❌ Минимальная сумма: <code>{config.MIN_DEPOSIT:.0f} ₽</code>"
+            f"❌ Minimum amount: <code>{config.MIN_DEPOSIT:.0f} ₽</code>"
         )
         return
     payload = f"dep_{user_id}_{db.random_code(8)}"
     inv = await create_invoice(provider, amount_rub, payload)
     if not inv:
         await message.answer(
-            "❌ Не удалось создать счёт. Попробуйте позже или другую платёжную систему:",
+            "❌ Could not create the invoice. Please try again later or choose another payment provider:",
             reply_markup=kb.deposit_provider_kb(),
         )
         return
     await db.create_deposit(user_id, provider, inv["invoice_id"], amount_rub, amount_rub)
     usd_rate = inv.get("usd_rate", await _usd())
     await message.answer(
-        f"🧾 <b>Счёт создан</b> ({provider_label(provider)})\n\n"
-        f"➕ Зачислится на баланс: <code>{amount_rub:.0f} ₽</code>\n"
-        f"💵 К оплате: <code>{inv['amount_usdt']:.2f} USDT</code>\n"
-        f"💱 По курсу: 1 $ = {usd_rate:.2f} ₽\n\n"
-        f"Оплатите по кнопке ниже — зачисление произойдёт <b>автоматически</b> "
-        f"(проверка каждые ~20 секунд).",
+        f"🧾 <b>Invoice created</b> ({provider_label(provider)})\n\n"
+        f"➕ Amount to be credited: <code>{amount_rub:.0f} ₽</code>\n"
+        f"💵 Amount due: <code>{inv['amount_usdt']:.2f} USDT</code>\n"
+        f"💱 Exchange rate: 1 $ = {usd_rate:.2f} ₽\n\n"
+        f"Pay using the button below — your balance will be credited <b>automatically</b> "
+        f"(payment is checked every ~20 seconds).",
         reply_markup=kb.invoice_kb(inv["pay_url"], inv["invoice_id"]),
     )
 
@@ -401,13 +401,13 @@ async def st_deposit_amount(message: Message, state: FSMContext) -> None:
     if not provider:
         await state.clear()
         await message.answer(
-            "Сначала выберите платёжную систему:",
+            "Please choose a payment provider first:",
             reply_markup=kb.deposit_provider_kb(),
         )
         return
     amount_rub = db.parse_amount(message.text)
     if not amount_rub:
-        await message.answer("❌ Введите корректное число, например: 500")
+        await message.answer("❌ Enter a valid number, for example: 500")
         return
     await state.clear()
     await _create_and_show_invoice(message, message.from_user.id, provider, amount_rub)
@@ -415,11 +415,11 @@ async def st_deposit_amount(message: Message, state: FSMContext) -> None:
 
 @router.callback_query(F.data.startswith("depchk:"))
 async def cb_deposit_check(cb: CallbackQuery, state: FSMContext) -> None:
-    await cb.answer("Проверяем оплату...")
+    await cb.answer("Checking payment...")
     invoice_id = cb.data.split(":")[1]
     deposit = await db.get_deposit_by_invoice(invoice_id)
     if not deposit:
-        await cb.message.answer("❌ Счёт не найден.")
+        await cb.message.answer("❌ Invoice not found.")
         return
     inv = await get_invoice(deposit["provider"], invoice_id)
     if inv and inv.get("status") == "paid":
@@ -429,27 +429,27 @@ async def cb_deposit_check(cb: CallbackQuery, state: FSMContext) -> None:
         usd = await _usd()
         if credited:
             await cb.message.answer(
-                f"✅ Оплата получена! Баланс пополнен на "
+                f"✅ Payment received! Your balance has been topped up by "
                 f"<code>{rates.fmt(float(deposit['credit']), 'RUB', usd)}</code>\n"
-                f"💰 Текущий баланс: <code>{rates.fmt_pair(float(user['balance']), cur, usd)}</code>"
+                f"💰 Current balance: <code>{rates.fmt_pair(float(user['balance']), cur, usd)}</code>"
             )
             for admin_id in config.ADMIN_IDS:
                 with suppress(Exception):
                     await cb.bot.send_message(
                         admin_id,
-                        f"💰 <b>Пополнение</b> ({provider_label(deposit['provider'])})\n"
+                        f"💰 <b>Top-up</b> ({provider_label(deposit['provider'])})\n"
                         f"👤 {cb.from_user.full_name} <code>{deposit['user_id']}</code>\n"
                         f"💵 {inv.get('amount_usdt', deposit['amount']):.2f} USDT → "
-                        f"баланс +{deposit['credit']:.0f} ₽",
+                        f"balance +{deposit['credit']:.0f} ₽",
                     )
         else:
             await cb.message.answer(
-                f"ℹ️ Этот счёт уже зачислен.\n"
+                f"ℹ️ This invoice has already been credited.\n"
                 f"💰 Баланс: <code>{rates.fmt_pair(float(user['balance']), cur, usd)}</code>"
             )
     elif inv and inv.get("status") == "expired":
         await db.mark_deposit_status(deposit["id"], "expired")
-        await cb.message.answer("⌛️ Счёт истёк. Создайте новый в разделе «💰 Пополнить».")
+        await cb.message.answer("⌛️ This invoice has expired. Create a new one in the “💳 Top up” section.")
     else:
         await cb.message.answer(
             "⏳ Оплата пока не поступила. Баланс зачислится автоматически — "
@@ -461,4 +461,4 @@ async def cb_deposit_check(cb: CallbackQuery, state: FSMContext) -> None:
 
 @router.message()
 async def fallback(message: Message) -> None:
-    await message.answer("🤔 Не понимаю. Воспользуйтесь кнопками меню.")
+    await message.answer("🤔 I don't understand. Please use the menu buttons.")
