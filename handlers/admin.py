@@ -592,7 +592,7 @@ async def _prod_menu_content(product_id: int) -> tuple:
 async def _show_prod_menu(cb: CallbackQuery, product_id: int) -> None:
     text, kb = await _prod_menu_content(product_id)
     if text is None:
-        await cb.answer("Товар не найден", show_alert=True)
+        await cb.answer("Product not found", show_alert=True)
         return
     await _edit_safe(cb.message, text, kb)
 
@@ -617,7 +617,7 @@ async def cb_prod_manage(cb: CallbackQuery, state: FSMContext) -> None:
         return
     if action == "del":
         if not product:
-            await cb.answer("Товар не найден", show_alert=True)
+            await cb.answer("Product not found", show_alert=True)
             return
         await cb.message.answer(
             f"⚠️ Delete product «{product['title']}» and all its stock items? ",
@@ -645,7 +645,7 @@ async def cb_prod_manage(cb: CallbackQuery, state: FSMContext) -> None:
         return
     if action == "photo":
         if not product:
-            await cb.answer("Товар не найден", show_alert=True)
+            await cb.answer("Product not found", show_alert=True)
             return
         await state.set_state(AdminStates.prod_set_photo)
         await state.update_data(prod_id=product_id)
@@ -657,7 +657,7 @@ async def cb_prod_manage(cb: CallbackQuery, state: FSMContext) -> None:
         return
     if action == "nophoto":
         if not product:
-            await cb.answer("Товар не найден", show_alert=True)
+            await cb.answer("Product not found", show_alert=True)
             return
         await db.update_product(product_id, photo_id=None)
         await _show_prod_menu(cb, product_id)
