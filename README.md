@@ -148,14 +148,24 @@ At least one provider must be configured for customer top-ups to be available. T
 
 This is a Python Telegram bot that uses long polling. It must run as a persistent background process; static website hosting such as GitHub Pages or Netlify cannot run it.
 
-For a host with persistent storage, set:
+### Example: FadeHost free Python bot hosting
 
-- Start command: `python bot.py`
-- `BOT_TOKEN`: Telegram bot token
-- `ADMIN_IDS`: administrator Telegram ID(s)
-- `DB_PATH`: point this to a persistent disk, for example `/data/shop.db`
+FadeHost currently advertises a free plan for one always-on polling bot, with 256 MB RAM, 0.25 vCPU, 3 GB persistent storage, and no card or renewal. These are provider-advertised limits and may change. See [FadeHost Python Telegram bot hosting](https://fadehost.com/telegram-bot-hosting/python/).
 
-**Important:** SQLite data must live on persistent storage. If you move the bot to another host, migrate the existing database before switching over. Run only one polling instance with a given bot token; two active instances can conflict.
+1. Create a FadeHost account and verify your email.
+2. Create a new Python bot/app and connect this GitHub repository: `macieklarper67/digital-shop-bot`.
+3. Select the `english-translation` branch.
+4. Set the start command to `python bot.py`.
+5. Add these environment variables in the host dashboard:
+   - `BOT_TOKEN` — your Telegram bot token.
+   - `ADMIN_IDS` — your numeric Telegram user ID.
+   - `DB_PATH` — `/data/shop.db`.
+   - `PYTHONUNBUFFERED` — `1`.
+   - Optional: `CRYPTOBOT_TOKEN` and/or `XROCKET_TOKEN` for customer deposits.
+6. Make sure the host's persistent storage is mounted at `/data`, then deploy.
+7. Check the deployment logs for `Bot started` and `Start polling`, then open your bot in Telegram and send `/start`.
+
+**Important:** SQLite data must live on persistent storage. If you are moving from Railway, export and migrate the existing `/data/shop.db` before switching. Stop the Railway bot before starting the new instance; only one polling instance can use a Telegram bot token at a time. Never paste tokens into source code or commit them to GitHub.
 
 ## Project structure
 
