@@ -1,24 +1,24 @@
-"""Платёжные провайдеры: CryptoBot (Crypto Pay API) и XRocket Crypto.
+"""Payment providers: CryptoBot (Crypto Pay API) and XRocket Crypto.
 
-Все суммы внутри магазина — в РУБЛЯХ. Счета у провайдеров выставляются в USDT:
-при создании инвойса сумма конвертируется по курсу (rates.get_usd_rate).
+All amounts inside the shop are stored in RUB. Provider invoices are issued in USDT:
+when an invoice is created, the amount is converted using the exchange rate (rates.get_usd_rate).
 
-Интерфейс единый:
+Unified interface:
     await create_invoice(provider, amount_rub, payload) -> dict | None
-        dict: invoice_id, pay_url, status, amount_usdt (сумма счёта в USDT)
+        dict: invoice_id, pay_url, status, amount_usdt (invoice amount in USDT)
     await get_invoice(provider, invoice_id) -> dict | None
 
 CryptoBot Crypto Pay API:
     POST https://pay.crypt.bot/api/createInvoice
     GET  https://pay.crypt.bot/api/getInvoices?invoice_ids=...
     Заголовок: Crypto-Pay-API-Token
-    Статусы: active / paid / expired
+    Statuses: active / paid / expired
 
 XRocket Crypto API:
     POST https://api.xrocket.pro/crypto/v1/invoices
     GET  https://api.xrocket.pro/crypto/v1/invoices/{id}
     Заголовок: API-KEY
-    Статусы: active / paid / expired
+    Statuses: active / paid / expired
 """
 import asyncio
 import logging
@@ -81,7 +81,7 @@ async def _cryptobot_create(amount_usdt: float, payload: str) -> Optional[dict]:
             "asset": "USDT",
             "amount": f"{amount_usdt:.2f}",
             "payload": payload,
-            "description": f"Пополнение {config.SHOP_NAME}",
+            "description": f"Top-up {config.SHOP_NAME}",
         },
     )
     if not data or not data.get("ok"):
@@ -129,7 +129,7 @@ async def _xrocket_create(amount_usdt: float, payload: str) -> Optional[dict]:
         json_data={
             "currency": "USDT",
             "amount": f"{amount_usdt:.2f}",
-            "description": f"Пополнение {config.SHOP_NAME}",
+            "description": f"Top-up {config.SHOP_NAME}",
             "payload": payload,
             "allowAnonymous": False,
             "expiresInSeconds": 3600,
@@ -178,7 +178,7 @@ async def _xrocket_get(invoice_id: str) -> Optional[dict]:
     }
 
 
-# ------------------------------------------------------------------ единый интерфейс
+# ------------------------------------------------------------------ unified interface
 
 async def create_invoice(provider: str, amount_rub: float, payload: str) -> Optional[dict]:
     """Создаёт счёт на сумму в рублях, конвертированную в USDT по курсу.
@@ -187,11 +187,11 @@ async def create_invoice(provider: str, amount_rub: float, payload: str) -> Opti
     """
     usd_rate = await rates.get_usd_rate()
     if usd_rate <= 0:
-        log.error("Некорректный курс USD: %s", usd_rate)
+        log.error("Invalid USD exchange rate: %s", usd_rate)
         return None
     amount_usdt = round(amount_rub / usd_rate, 2)
     if amount_usdt < 0.01:
-        log.warning("Сумма счёта в USDT слишком мала: %s (₽%s)", amount_usdt, amount_rub)
+        log.warning("Invoice amount in USDT is too small: %s (₽%s)", amount_usdt, amount_rub)
         return None
 
     if provider == "cryptobot" and config.CRYPTOBOT_TOKEN:
