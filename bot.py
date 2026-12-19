@@ -1,4 +1,4 @@
-"""Точка входа: запуск бота + фоновая задача проверки инвойсов."""
+"""Entry point: start the bot and run the background invoice checker."""
 import asyncio
 import logging
 import sys
@@ -21,12 +21,12 @@ logging.basicConfig(
 )
 log = logging.getLogger("bot")
 
-CHECK_INTERVAL = 20       # секунд между проверками инвойсов
-BACKOFF_MAX = 300         # максимум при сетевых сбоях
+CHECK_INTERVAL = 20       # seconds between invoice checks
+BACKOFF_MAX = 300         # maximum interval during network failures
 
 
 async def get_invoice_safe(provider: str, invoice_id: str):
-    """get_invoice, но сетевые ошибки возвращают None и увеличивают интервал поллера."""
+    """Calls get_invoice; network errors return None and increase the poller interval."""
     from payments import get_invoice
     try:
         return await get_invoice(provider, invoice_id)
@@ -36,7 +36,7 @@ async def get_invoice_safe(provider: str, invoice_id: str):
 
 
 async def _credit_deposit(bot: Bot, dep: dict) -> None:
-    """Зачисляет оплаченный депозит и рассылает уведомления (одна логика для poller и кнопки)."""
+    """Credits a paid deposit and sends notifications (shared logic for the poller and manual check button)."""
     credited = await db.mark_deposit_paid(dep["id"])
     if not credited:
         return
@@ -51,7 +51,7 @@ async def _credit_deposit(bot: Bot, dep: dict) -> None:
             f"💰 Текущий баланс: <code>{rates.fmt(float(user_row['balance']), cur, usd)}</code>",
         )
     except Exception as e:
-        log.info("Не удалось уведомить %s: %s", dep["user_id"], e)
+        log.info("Could not notify %s: %s", dep["user_id"], e)
     for admin_id in config.ADMIN_IDS:
         try:
             await bot.send_message(
@@ -65,13 +65,13 @@ async def _credit_deposit(bot: Bot, dep: dict) -> None:
 
 
 async def invoices_poller(bot: Bot) -> None:
-    """Фоновая проверка pending-инвойсов.
+    """Background check for pending invoices.
 
-    CryptoBot проверяет пачкой (getInvoices принимает список id — один запрос
-    на все инвойсы), XRocket — по одному. При сетевых сбоях интервал
-    растёт экспоненциально до BACKOFF_MAX.
+    CryptoBot checks invoices in batches (getInvoices accepts a list of IDs — one request
+    for all invoices); XRocket is checked one at a time. During network failures, the interval
+    increases exponentially up to BACKOFF_MAX.
     """
-    log.info("Invoice poller запущен (интервал %ss)", CHECK_INTERVAL)
+    log.info("Invoice poller started (interval %ss)", CHECK_INTERVAL)
     interval = CHECK_INTERVAL
     while True:
         try:
@@ -102,23 +102,23 @@ async def invoices_poller(bot: Bot) -> None:
                         await db.mark_deposit_status(dep["id"], "expired")
             if interval != CHECK_INTERVAL:
                 interval = CHECK_INTERVAL
-                log.info("Сеть восстановилась: интервал %ss", interval)
+                log.info("Network recovered: interval %ss", interval)
         except Exception as e:
             interval = min(interval * 2, BACKOFF_MAX)
-            log.exception("Ошибка в poller: %s (интервал → %ss)", e, interval)
+            log.exception("Poller error: %s (interval → %ss)", e, interval)
         await asyncio.sleep(interval)
 
 
 async def main() -> None:
     if not config.BOT_TOKEN:
-        print("❌ BOT_TOKEN не задан. Скопируйте .env.example в .env и заполните.")
+        print("❌ BOT_TOKEN is not set. Copy .env.example to .env and fill in the values.")
         sys.exit(1)
 
     await db.init_db()
 
     # прогрев кэша курса до старта поллинга (плюс лог источника)
     usd = await rates.get_usd_rate()
-    log.info("Курс USDT: %.2f ₽ (источник: %s)", usd, rates.rate_source())
+    log.info("USDT rate: %.2f RUB (source: %s)", usd, rates.rate_source())
 
     bot = Bot(
         token=config.BOT_TOKEN,
@@ -134,7 +134,7 @@ async def main() -> None:
     poller = asyncio.create_task(invoices_poller(bot))
     try:
         await bot.delete_webhook(drop_pending_updates=True)
-        log.info("Бот запущен")
+        log.info("Bot started")
         await dp.start_polling(bot)
     finally:
         poller.cancel()
@@ -149,4 +149,4 @@ if __name__ == "__main__":
     try:
         asyncio.run(main())
     except (KeyboardInterrupt, SystemExit):
-        log.info("Бот остановлен")
+        log.info("Bot stopped")
