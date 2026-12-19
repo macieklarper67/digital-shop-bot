@@ -64,7 +64,7 @@ def purchase_success(content: str, title: str, balance_rub: float,
                      currency: str, usd_rate: float) -> str:
     return (
         "🎉 <b>Purchase successful!</b>\n\n"
-        f"📦 Товар: <b>{title}</b>\n\n"
+        f"📦 Product: <b>{title}</b>\n\n"
         f"━━━━━━ YOUR ITEM ━━━━━━\n"
         f"<code>{content}</code>\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n\n"
